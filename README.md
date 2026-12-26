@@ -1,13 +1,16 @@
 # 像素精灵的条件扩散生成
 
-复旦大学 Diffusion GenAI 个人 Demo。用 16 × 16 RGB 精灵图训练条件扩散模型，比较余弦和线性累积噪声方差、DDPM 与 DDIM、无分类器引导（CFG）和混合类别。项目使用 Python、PyTorch 和 CPU。英文技术报告见 [Sprite-Diffusion.pdf](Sprite-Diffusion.pdf)。
+复旦大学 Diffusion GenAI 个人 Demo。用 16 × 16 RGB 精灵图训练条件扩散模型，比较余弦和线性累积噪声方差、DDPM 与 DDIM、无分类器引导（CFG）和混合类别。项目使用 Python、PyTorch 和 CPU。[八页英文报告](Sprite-Diffusion.pdf)包含基础 Demo 和全部主要实验。
 
-补充实验单独提供结果和复现命令。
+**五步 DDIM 下，余弦模型的领先有多少来自采样时间的选择？** 四组新训练中，按相同时间步采样时，两种模型的 CNN 目标类别命中率平均相差 3.56 个百分点。切换到等噪声角度时，平均绝对差缩小到 0.12 个百分点。对每个模型逐一测试 16 种采样路径后，首个内部节点的贡献最大。两种分类器都支持差距缩小，缩小的幅度随分类器而变。实验只涉及这一份数据划分和给定的模型与采样设置。
+
+各实验的原始记录、结果和复现命令如下。
 
 - [实验一 · 五步 DDIM 采样节点交叉对照](EXPERIMENT1.md)
 - [实验二 · 四个内部节点的贡献](EXPERIMENT2.md)
 - [实验二补充 · 逐一测试首个节点的 39 个位置，并用新噪声复核](FIRST_TIME.md)
-- [实验三、四 · 五组训练种子与不同采样步数的复核](DDIM-Replication.pdf)，附[实验方案](ROBUST_DESIGN.md)和[复现命令](REPLICATION.md)
+- [实验三、四 · 五组训练种子与不同采样步数的复核](REPLICATION.md)，附[实验方案](ROBUST_DESIGN.md)
+- [评估复核 · 核岭分类器、像素分布、训练图比对及可选盲评](QUALITY.md)，附[预先确定的复核方案](QUALITY_DESIGN.md)
 
 ## 数据划分与核验
 
@@ -41,6 +44,24 @@ python sample.py --model results/model.pt --context 0.5 0 0 0 0.5 --out mixed.pn
 
 条件顺序为英雄、非英雄、食物、法术或道具、侧身角色。五维向量可混合，权重不等同于输出类别概率。默认输出五类，每列初噪相同。DDPM 固定使用完整的 100 个反向步骤。
 
+### 复现五步比较
+
+下面两条命令使用同一个线性方差模型、同一批初始噪声和相同的引导权重。输出图的每个位置都能配对比较。采样程序会打印实际走过的时间步。DDIM 的 `--spacing` 可选 `time`、`angle`、`variance`。
+
+```bash
+python sample.py --model results/robust/models/202/linear-variance/model.pt --steps 5 --seed 920100 --spacing time --out time.png
+python sample.py --model results/robust/models/202/linear-variance/model.pt --steps 5 --seed 920100 --spacing angle --out angle.png
+```
+
+以下命令只依赖 NumPy 和随附的预测记录，可离线重算报告第 5、7、8 节的表格和汇总值，无需下载数据和重新训练。
+
+```bash
+python analyze_robust.py
+python check_robust.py
+python analyze_quality.py
+python check_quality.py
+```
+
 ## 复核划分与重新训练
 
 首次调用数据集时自动将两份 NPY 文件下载到 `data/`，也可将相同版本的原始文件预先放在该目录。源地址和文件摘要见 [diffusion.py](diffusion.py)。
@@ -55,9 +76,9 @@ python evaluate.py --run run/cosine
 python evaluate.py --run run/linear-variance
 ```
 
-两种调度各用种子 201 训练一次。默认更新 12,000 步，每批 48 张，单线程 CPU，保存最后一步 EMA 参数。训练和评测的默认路径都使用镜像分组。请为新训练指定空目录。评测会比对训练数据和模型摘要，拒绝混用旧划分的权重。训练日志中的时间包含任务暂停，不能据此比较训练速度。
+上面的命令复现基线，两种调度各用种子 201 训练一次。默认更新 12,000 步，每批 48 张，单线程 CPU，保存最后一步 EMA 参数。训练和评测的默认路径都使用镜像分组。请为新训练指定空目录。评测会比对训练数据和模型摘要，拒绝混用旧划分的权重。训练日志中的时间包含任务暂停，不能据此比较训练速度。
 
-评估分类器从训练图重新拟合，种子 31415。生成时五类复用同一批 128 份初噪，种子 2026。采样计时为 32 张一批预热一次、重复五次的中位数，耗时随硬件和负载变化。报告比较的是单次训练结果，命中率衡量分类器能否辨认目标类别。
+评估分类器从训练图重新拟合，种子 31415。生成时五类复用同一批 128 份初噪，种子 2026。采样计时为 32 张一批预热一次、重复五次的中位数，耗时随硬件和负载变化。报告第 3、4 节使用这一对基线模型。后续实验另有四对独立训练的模型（种子 202–205）。命中率衡量分类器能否辨认目标类别，人工偏好尚未测量。
 
 - [余弦模型](results/model.pt)及其[实验数据](results/evaluation.json)
 - [线性累积方差模型](results/linear-variance/model.pt)及其[实验数据](results/linear-variance/evaluation.json)

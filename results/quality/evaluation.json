@@ -1,0 +1,130 @@
+{
+  "cnn_confusion": [
+    [
+      18,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      96,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      18,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      81,
+      20
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      24
+    ]
+  ],
+  "kernel_confusion": [
+    [
+      18,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      94,
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      18,
+      0,
+      0
+    ],
+    [
+      0,
+      20,
+      6,
+      76,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      24
+    ]
+  ],
+  "class_rms": [
+    0.28639182448387146,
+    0.4614573121070862,
+    0.33987724781036377,
+    0.5360636115074158,
+    0.41444262862205505
+  ],
+  "class_nearest": [
+    0.18491032719612122,
+    0.30369213223457336,
+    0.19778302311897278,
+    0.23692317306995392,
+    0.2107919305562973
+  ],
+  "source_sha256": {
+    "202-cosine.npz": "0c61db26db857402554e807814a7f9bca5f047be223efffae632f9e918620dbe",
+    "202-linear-variance.npz": "5cf77ee11986d19ec3518d6a39020cc4b5bc6d30fc8098d3855e7528aeed620f",
+    "203-cosine.npz": "9a41db49d38d9a9cca319573313ccd1ed03773dbe32c181e92c75af01906369e",
+    "203-linear-variance.npz": "5fdbf4a68ffc10461e9abc03b89ab81b83da55a23629c19851629fe2fa1d8bc1",
+    "204-cosine.npz": "f38172117fd18fb29efcffb1f9061c2a1a206cf5cae49749297d33c4de521037",
+    "204-linear-variance.npz": "dc6c4bf710d96fd36b39287fcace53d07df37166912711efe6539fbc917d9b8e",
+    "205-cosine.npz": "a77932206718fed0550c56968886d77edfb2ec7c9f18c22c8b7f0a5ca4476edd",
+    "205-linear-variance.npz": "c99087cfc06c3292b8fa399b0ca7c4bf7160daa375041bbcdec14feec85b70fa"
+  },
+  "training_sha256": "b3d1519eea1fc08263822fd29c247b20475ea63354c48367905ba67f05e16f0e",
+  "kernel_width": 186.95444904252935,
+  "ridge": 0.1,
+  "metrics": [
+    "spread",
+    "nearest",
+    "copies",
+    "energy"
+  ],
+  "torch": "2.7.1+cpu",
+  "classes": [
+    "hero",
+    "non-hero",
+    "food",
+    "spell",
+    "side-facing"
+  ],
+  "noise": [
+    920100,
+    920101,
+    920102,
+    920103
+  ],
+  "seed_pairs": [
+    202,
+    203,
+    204,
+    205
+  ],
+  "probe_alpha_sha256": "fca3436fd46ed5de26b26de2d0f066ae4f38e267d25cb0c53ad1d38ea198a355"
+}

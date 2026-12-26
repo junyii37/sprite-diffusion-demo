@@ -19,7 +19,7 @@
 \pgfplotsset{compat=1.17}
 \newcommand{\reportauthor}{junyii37}
 \hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,citecolor=teal,
-  pdftitle={Conditional Diffusion for Pixel Art Sprites},pdfauthor={\reportauthor},
+  pdftitle={Timestep Placement in Few-Step Sprite Diffusion},pdfauthor={\reportauthor},
   pdfsubject={Diffusion GenAI, individual project, Fudan University},pdflang={en}}
 \captionsetup{font=small,labelfont=bf}
 \setlength{\parindent}{0pt}
@@ -44,43 +44,49 @@
   \foreach \val [count=\i from 0] in {Hero,Non-hero,Food,Spell/item,Side-facing}
     \node[anchor=south,yshift=3pt] at ({.1+.2*\i},1) {\val};}
 
+
+\makeatletter
+\let\tableinput\@@input
+\makeatother
+\setlength{\floatsep}{8pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\intextsep}{8pt}
+\captionsetup{skip=4pt,labelsep=period}
+\newcommand{\unit}{\ensuremath{\,\mathrm{pp}}}
 \begin{document}
 \begin{center}
-{\LARGE\bfseries Conditional Diffusion for Pixel Art Sprites}\par
-\vspace{5pt}
-{\large Sampling speed, class agreement, and variation within classes}\par
+{\LARGE\bfseries When Five Steps Are All You Have}\par
+\vspace{4pt}
+{\large Noise schedules and timestep placement in conditional sprite diffusion}\par
 {\small \reportauthor}\par
 {\small Diffusion GenAI Individual Project \enspace$\cdot$\enspace School of Data Science, Fudan University}\par
 \end{center}
 
 \begin{abstract}
-How many denoising steps can a sprite generator skip while preserving class identity and variation within each class? I trained two conditional diffusion models from scratch on 1,464 sprites, using a cosine noise schedule for one model and a linear variance schedule for the other. Both training and sampling ran on a CPU. With the cosine schedule, reducing DDIM sampling from 100 to 20 steps cut the median time for a batch of 32 images from 1,105.4 to 208.6 ms. A separate classifier matched the requested class in 620 of 640 samples at 20 steps, compared with 623 at 100 steps. Ten steps yielded the same number of matches as 20, although the mean within-class pixel distance fell from 0.345 to 0.331. At five steps, the match count fell to 604 and the distance to 0.299. The two intermediate step counts illustrate how equal class agreement can conceal differences in pixel variation.
+At five DDIM steps, a cosine model appeared to produce more recognizable sprites than a model trained with linearly increasing noise variance. Yet identical timesteps correspond to different noise levels. I trained ten conditional diffusion models on a CPU and varied the sampling grid while keeping each model fixed. Across four new training pairs, matching noise angles reduced the mean absolute gap in target-class agreement from 3.56 to 0.12 percentage points with a CNN and from 2.82 to 0.50 with a kernel classifier. Switching the first interior time accounted for most of the five-step gain in all ten models. At five steps, angle spacing also brought the generated pixel distributions closer to held-out sprites in all eight new models.
 \end{abstract}
 
 \section{Introduction}
+With five denoising steps, my CPU generated 32 sprites in 48 milliseconds. At this speed I noticed a puzzle. Changing the training schedule seemed to matter much more at five steps than at twenty.
 
-A class label leaves many choices open. A generator asked to draw a hero can vary the character's clothing, colors, and silhouette. A classifier might recognize every output as a hero even if the generator repeatedly drew the same character. This distinction motivates measuring both class agreement and the differences among sprites generated from separate noise draws.
-
-Denoising diffusion probabilistic models (DDPMs)~\cite{ddpm} add noise during reverse diffusion. Denoising diffusion implicit models (DDIMs)~\cite{ddim} can follow a deterministic path that skips intermediate steps. To isolate the effect of the sampler, I held the trained weights and initial noise fixed across methods. I then varied the strength of classifier-free guidance (CFG)~\cite{cfg} and mixed two class labels.
-
-Figure~\ref{fig:classes} illustrates the comparison at $16\times16$ resolution. Reading down a column shows how the label changes the result for a single noise draw. Reading across a row shows the variation that remains when the label stays fixed.
+On the five sprite classes from the course demo~\cite{data}, the first cosine model produced 604 class matches out of 640 at five steps. The linear variance model produced 562. At twenty steps, the gap was only 13 matches. How much of the five-step gap came from the choice of sampling times? If only five updates are available, where should the sampler spend them?
 
 \begin{figure}[!htbp]
 \centering
-\sheet{.825}{classes}{Hero,Non-hero,Food,Spell/item,Side-facing}{}
-\caption{The first eight noise draws for each of the five classes. Each column uses the same initial noise across classes. The cosine model samples with 20 DDIM steps and guidance weight 1.5.}
+\sheet{.76}{classes}{Hero,Non-hero,Food,Spell/item,Side-facing}{}
+\caption{The first eight draws per class from the original cosine model. Each column uses the same initial noise across classes. I used 20 DDIM steps and guidance weight 1.5.}
 \label{fig:classes}
 \end{figure}
 
+\textbf{Related work.} DDPM~\cite{ddpm} learns a reverse process on a sequence of noise levels. DDIM~\cite{ddim} lets a trained model follow a shorter deterministic path. Sabour et al.~\cite{ays} optimize the sampling schedule for a given solver and model. My question is narrower. I compare two simple grid rules, then enumerate all 16 ways to switch the four interior times of a five-step path. This isolates the role of each time in a small setting where exhaustive comparison is practical.
+
 \clearpage
-\section{Method}
-\subsection{Keeping sprites and their reflections together}
 
-The course dataset~\cite{data} repeats a block of 1,788 images 50 times. The last 894 images in each block are horizontal reflections of the first 894. Removing exact RGB duplicates left 1,722 distinct images from the original 89,400.
+\section{Data, model and training}
+\subsection{Keeping horizontal reflections together}
+The 89,400 course records~\cite{data} repeat a block of 1,788 sprites 50 times. The second half of each block reflects the first half horizontally. Exact RGB deduplication left 1,722 images. In a stratified random split, 216 of 258 held-out sprites had an exact reflection in training. Random flips during classifier training could therefore expose the classifier to held-out images.
 
-In the original stratified split (seed 37), 216 of 258 held-out images had a horizontal reflection in training. The count rose to 236 when matching foreground masks in either orientation. Random horizontal flips during classifier training could therefore expose the classifier to held-out images.
-
-I marked a pixel as foreground if $\min(R,G,B)<240$ on the 8-bit scale. I grouped identical masks and their reflections. With seed 37, I held out about 15\% of the groups per class while preserving the original class counts (Table~\ref{tab:split}). The 506 training groups and 90 held-out groups shared no RGB images or masks in either orientation.
+I marked a pixel as foreground if $\min(R,G,B)<240$ in 8-bit RGB. I grouped each mask with its reflection and sampled whole groups within each class (seed 37). This left 506 groups in training and 90 in the held-out set. No mask or RGB image crossed the split in either orientation. Similar poses and color variants can still occur on both sides.
 
 \begin{table}[!htbp]
 \centering\small
@@ -93,63 +99,26 @@ Held out &18&96&18&102&24&258\\
 Total &120&642&120&680&160&1,722\\
 \bottomrule
 \end{tabular*}
-\caption{Image counts by class. Training samples the five classes with equal probability. Ignoring orientation, the held-out set contains 131 distinct RGB patterns and 90 distinct foreground masks.}
+\caption{Image counts by class. Ignoring orientation, the held-out set contains 131 distinct RGB patterns and 90 distinct foreground masks.}
 \label{tab:split}
 \end{table}
 
-\subsection{Multiscale denoiser}
+\subsection{A conditional denoiser with 357,884 parameters}
+The encoder packs each $2\times2$ RGB patch into 12 channels. Repeating this folding operation reduces the side length from 16 to 8, 4, 2 and 1 with 32, 64, 96 and 256 channels respectively. The decoder unfolds channels, concatenates the matching encoder features and produces a $16\times16\times3$ output. Each block adds a projected 96-dimensional embedding of the five class entries and 16 sine-cosine time pairs. A residual branch applies layer normalization, SiLU and a linear map.
 
-The encoder packs each $2\times2$ RGB patch into a 12-component vector and repeats this spatial folding until it reaches a $1\times1$ bottleneck (Table~\ref{tab:net}). The decoder unfolds channels into spatial positions and concatenates features from the matching encoder stage. The final output has shape $16\times16\times3$.
-
-\begin{table}[!htbp]
-\centering\small
-\begin{tabular*}{.91\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
-\toprule
-Stage & Enc. 1 & Enc. 2 & Enc. 3 & Bottleneck & Dec. 3 & Dec. 2 & Dec. 1\\
-\midrule
-Side length &8 &4 &2 &1 &2 &4 &8\\
-Channels &32 &64 &96 &256 &128 &96 &48\\
-\bottomrule
-\end{tabular*}
-\caption{Spatial resolution and feature dimensions of the denoiser. Both models use the same architecture, with 357,884 trainable parameters each.}
-\label{tab:net}
-\end{table}
-
-A 96-dimensional embedding combines the five class entries with 16 sine-cosine pairs for time. Each block adds the projected embedding to the projected patch features, then applies layer normalization, SiLU and a linear layer with a residual connection.
-
-\subsection{Velocity prediction}
-
-I scaled pixels to $[-1,1]$ and sampled $t$ uniformly from $\{1,\ldots,100\}$. Given a clean image $x_0$, standard Gaussian noise $\epsilon$ and coefficients satisfying $a_t^2+s_t^2=1$, the input and velocity target~\cite{velocity} are
+I scaled pixels to $[-1,1]$ and sampled $t$ uniformly from $\{1,\ldots,100\}$. Write $u=t/100$ and $(a_t,s_t)=(\cos\theta_t,\sin\theta_t)$. Cosine training uses $\theta_t=\pi u/2$. Linear variance training uses $s_t^2=u$, where $s_t^2$ denotes cumulative noise variance. For Gaussian noise $\epsilon\sim\mathcal N(0,I)$ the noisy input, velocity target~\cite{velocity} and loss are
 \[
- x_t=a_t x_0+s_t\epsilon,\qquad v_t=a_t\epsilon-s_t x_0 .
+ x_t=a_t x_0+s_t\epsilon,\qquad v_t=a_t\epsilon-s_t x_0,\qquad
+ \mathcal L=\tfrac1{768}\,\mathbb E\bigl\|v_\phi(x_t,t,c)-v_t\bigr\|_2^2.
 \]
-The training loss averages the squared prediction error over the $16\times16\times3=768$ pixel values,
-\[
-  \mathcal L(\theta)=\frac{1}{768}\,\mathbb{E}_{x_0,c,t,\epsilon}
-  \bigl\|v_\theta(x_t,t,c)-v_t\bigr\|_2^2 .
-\]
-The estimate $\hat x_0=a_t x_t-s_t\hat v_t$ remains defined at $a_{100}=0$ because it requires no division by $a_t$. I set the class vector $c$ to zero with probability 0.15 during training so the same network can also make unconditional predictions for CFG.
+The estimate $\hat x_0=a_t x_t-s_t\hat v_t$ remains defined at pure noise, where $a_{100}=0$.
 
-\clearpage
-\section{Experimental setup}
-
-\textbf{Noise schedules.} Let $u=t/100$. The cosine schedule sets $s_t^2=\sin^2(\pi u/2)$ and the linear schedule sets $s_t^2=u$. Both use $a_t=\sqrt{1-s_t^2}$ and reach pure noise at $t=100$. Here linearity refers to the cumulative noise variance $s_t^2$. At $u=0.25$, this variance is 0.146 for cosine and 0.250 for linear.
-
-\textbf{Optimization.} I used seed 201 for initialization, batch selection and training noise in both runs. Each model received 12,000 AdamW updates with batches of 48, weight decay of 0.01 and gradient norm clipping at 1. The learning rate warmed up to about 0.0012 over 200 updates and then followed a cosine decay to 0.00012. I evaluated the final exponential moving average of the weights, with a decay of 0.995 after the initial ramp.
-
-\textbf{Class agreement.} I generated 128 images for each requested class, reusing the same 128 initial noise draws (seed 2026) across classes and settings. A match means that a separate classifier predicted the requested class. I trained this three-layer convolutional classifier on the training split alone (seed 31415).
-
-\textbf{Within-class distance.} For each class, I computed the root mean square (RMS) pixel difference for every distinct pair of images on the $[0,1]$ scale. I averaged these distances within each class, then gave all five classes equal weight. This measure is sensitive to changes in color as well as shape.
-
-\section{Results}
-\subsection{Noise schedules and convergence}
-
-Figure~\ref{fig:training} tracks the held-out mean squared error (MSE) of the velocity prediction. For the cosine model, the loss fell from 0.944 at the first update to 0.336 at update 3,000 and 0.320 at the end. Most of the decline occurred in the first quarter of training.
+\textbf{Optimization.} I trained one exploratory pair (seed 201) and four replication pairs (202--205) with PyTorch 2.7.1 on CPU. Each pair shared initialization, class-balanced batches of 48, timesteps and noise draws. I dropped the class label with probability 0.15. Each run used 12,000 AdamW updates, weight decay 0.01 and gradient norm clipping at 1. The learning rate warmed up for 200 updates to about 0.0012 and decayed to 0.00012. I kept the final exponential moving average with decay 0.995 after the initial ramp.
 
 \begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=.96\linewidth,height=6.65cm,xmin=0,xmax=12,ymin=0.15,ymax=1,
+\begin{axis}[width=.96\linewidth,height=4.15cm,xmin=0,xmax=12,ymin=0.15,ymax=1,
   xtick={0,2,4,6,8,10,12},ytick={0.2,0.4,0.6,0.8,1},
   xlabel={Training updates (thousands)},ylabel={Held-out velocity MSE},
   label style={font=\small\sffamily},tick label style={font=\small\sffamily},
@@ -162,50 +131,38 @@ Figure~\ref{fig:training} tracks the held-out mean squared error (MSE) of the ve
 \addlegendentry{Linear variance}
 \end{axis}
 \end{tikzpicture}
-\caption{Held-out velocity error for 258 sprites with fixed timesteps and Gaussian noise (seed 837). The schedules assign different signal-to-noise ratios to the same timestep, so the curves track convergence within each run. Table~\ref{tab:schedule} compares the models on a common generation task.}
+\caption{Held-out velocity error for 258 sprites with fixed timesteps and Gaussian noise (seed 837). The schedules assign different signal-to-noise ratios to the same timestep, so the curves track convergence within each run. Both curves use training seed 201 and flatten after about 5,000 updates.}
 \label{fig:training}
 \end{figure}
-
-\begin{table}[!htbp]
-\centering\small
-\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-Schedule & Final MSE & Matches / 640 & Match rate & Within-class distance\\
-\midrule
-Cosine & 0.320 & 620 & 96.9\% & 0.345\\
-Linear variance & 0.270 & 607 & 94.8\% & 0.334\\
-\bottomrule
-\end{tabular*}
-\caption{Comparison of noise schedules. Both models generated 128 images per class from identical initial noise using 20 evenly spaced DDIM steps over the 100 training timesteps and a CFG weight of 1.5.}
-\label{tab:schedule}
-\end{table}
-
-The cosine model produced 13 more matches overall. It gained 14 in the spell/item class (110 versus 96) and lost one across the other four classes combined. With one run per schedule, I cannot tell whether this difference would persist across training seeds.
-
 \clearpage
-\subsection{Sampling speed and class agreement}
 
-I used the cosine model, guidance weight 1.5 and identical initial noise (seed 2026). Both samplers clip $\hat x_0$ to $[-1,1]$. DDPM takes consecutive steps. With $j=t-1$, $r=a_t/a_j$ and $\beta_t=1-r^2$, the update is
+\section{What does the sampling budget buy?}
+The baseline uses training seed 201 and initial noise seed 2026. I reused each of 128 noise vectors across the five requested classes. A three-layer convolutional classifier (CNN, seed 31415) trained only on the training split scored the resulting 640 sprites. A match means the CNN predicted the requested class. Spread is the mean pairwise root mean square (RMS) pixel difference on $[0,1]$, excluding self-pairs and averaging the five within-class means equally.
+
+\textbf{Sampling.} With classifier-free guidance~\cite{cfg}, I combine the unconditional and conditional velocity predictions in a single batched call at each step,
+\[
+ \hat v_w=v_\phi(x_t,t,0)+w\bigl[v_\phi(x_t,t,c)-v_\phi(x_t,t,0)\bigr].
+\]
+
+I set $w=1.5$. Both samplers clip $\hat x_0$ to $[-1,1]$. DDPM takes consecutive steps. With $j=t-1$, $r=a_t/a_j$ and $\beta_t=1-r^2$, the update is
 \[
  x_j=\frac{a_j\beta_t\hat x_0+r s_j^2 x_t}{s_t^2}+
  \frac{s_j}{s_t}\sqrt{\beta_t}\,z,\qquad z\sim\mathcal{N}(0,I).
 \]
 The last step adds no noise because $s_0=0$. DDIM can jump to an earlier timestep $j$. It recomputes the noise as $\hat\epsilon=(x_t-a_t\hat x_0)/s_t$ and sets $x_j=a_j\hat x_0+s_j\hat\epsilon$.
 
-For DDIM, I selected evenly spaced timesteps from the original 100-step grid. For example, the 20-step run starts at $t=100$ and moves to $95,90,\ldots,0$. This comparison changes only the reverse process. All four DDIM runs use the same learned velocity field.
-
+For DDIM, I selected evenly spaced timesteps from the original 100-step grid. For example, the 20-step run starts at $t=100$ and moves to $95,90,\ldots,0$. This comparison changes only the reverse process. All four DDIM runs used the same cosine checkpoint.
 \begin{figure}[!htbp]
 \centering
-\sheet{.858}{samplers}{DDPM 100,DDIM 100,DDIM 20,DDIM 10,DDIM 5}{\classlabels}
+\sheet{.82}{samplers}{DDPM 100,DDIM 100,DDIM 20,DDIM 10,DDIM 5}{\classlabels}
 \caption{The first two noise draws for each class across five sampling configurations. The number beside each sampler gives its denoising step count. DDPM draws additional noise at intermediate steps.}
 \label{fig:samplers}
 \end{figure}
-
 \begin{table}[!htbp]
 \centering\small
 \begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-Sampler & Steps & ms per batch & Matches / 640 & Match rate & Within-class distance\\
+Sampler & Steps & ms per batch & Matches / 640 & Match rate & Spread\\
 \midrule
 DDPM & 100 & 954.1 & 634 & 99.1\% & 0.360\\
 DDIM & 100 & 1,105.4 & 623 & 97.3\% & 0.357\\
@@ -218,28 +175,20 @@ DDIM & 5 & 48.4 & 604 & 94.4\% & 0.299\\
 \label{tab:samplers}
 \end{table}
 
-In Figure~\ref{fig:samplers}, the two food sprites retain their rounded and triangular outlines even at five steps. Across all 640 outputs, however, reducing the step count from ten to five cost 16 class matches and reduced within-class distance from 0.331 to 0.299 (Table~\ref{tab:samplers}).
-
-The 100-step DDPM sampler gave the highest match count, 634, and the largest within-class distance, 0.360. Among the DDIM configurations, ten and 20 steps both yielded 620 matches. The ten-step sampler took 88.5 ms per batch, compared with 208.6 ms for 20 steps. The longer run preserved more pixel variation.
-
-\textbf{Reliability of the classifier.} On real held-out sprites, the classifier recognized 237 of 258 images (91.9\% accuracy, 95.9\% macro recall). All 21 errors came from the spell/item class, where it recognized 81 of 102 images. Classifier errors may also affect the match counts for generated spells and items.
+Reducing DDIM from 100 to 20 updates cut batch time by a factor of 5.3 and cost three matches. Ten steps retained the same match count as 20, but spread fell from 0.345 to 0.331. At five steps, both measures declined. Under the same 20-step protocol, the linear variance model had 607 matches and spread 0.334. The corresponding five-step comparison produced the larger 42-match gap that motivated the grid experiments.
 
 \clearpage
-\subsection{Which classes benefit from stronger guidance?}
 
-For the same noisy sprite $x_t$, the model predicts velocity with and without the class vector $c$. The guidance weight $w$ scales the difference between these predictions~\cite{cfg}.
-\[
- \hat v_w=v_\theta(x_t,t,0)+w\left[v_\theta(x_t,t,c)-v_\theta(x_t,t,0)\right].
-\]
-I fixed the cosine model, 20 DDIM steps and 128 noise draws. At $w=0$, each draw produces the same sprite for all five labels. Exactly one label matches the prediction, giving a 20\% match rate. At $w=1$, the sampler uses the conditional prediction directly.
+\section{How does class control affect the sprites?}
+\subsection{Guidance strength}
+I held the original cosine checkpoint, 20 time-uniform DDIM steps and the 128 noise vectors fixed. At $w=0$ every target produces the same image for a given noise vector. Exactly one of the five requests matches the CNN prediction, giving 20\% agreement. At $w=1$ the model uses the conditional prediction directly.
 
 \begin{figure}[!htbp]
 \centering
-\sheet{.86}{guidance}{$w=0$,$w=1$,$w=1.5$,$w=2$,$w=3$}{\classlabels}
-\caption{Effect of guidance weight on the same two noise draws per class. At zero guidance, the same pair repeats across all five classes. Each column holds the class and initial noise fixed as the weight increases.}
+\sheet{.62}{guidance}{$w=0$,$w=1$,$w=1.5$,$w=2$,$w=3$}{\classlabels}
+\caption{The first two draws per class as guidance increases. At $w=0$ the same pair repeats across classes.}
 \label{fig:guidance}
 \end{figure}
-
 \begin{table}[!htbp]
 \centering\small
 \begin{tabular*}{.93\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
@@ -253,62 +202,176 @@ Spell/item & 9 & 91 & 110 & 118 & 126\\
 Side-facing & 26 & 122 & 127 & 128 & 128\\
 \midrule
 Overall match rate & 20.0\% & 92.5\% & 96.9\% & 98.4\% & 99.7\%\\
-Within-class distance & 0.381 & 0.345 & 0.345 & 0.346 & 0.349\\
+Spread & 0.381 & 0.345 & 0.345 & 0.346 & 0.349\\
 Nearest-neighbor distance & 0.234 & 0.217 & 0.212 & 0.211 & 0.215\\
 \bottomrule
 \end{tabular*}
-\caption{Class matches out of 128 trials per class at each guidance weight. For each generated sprite, the nearest-neighbor distance is the smallest RMS pixel difference from any of the 1,464 training images. I averaged these distances first within classes and then across the five classes.}
+\caption{Class matches out of 128 trials per class at each guidance weight. Nearest-neighbor distance averages the minimum RMS distance to a training image in its stored orientation.}
 \label{tab:guidance}
 \end{table}
 
-Figure~\ref{fig:guidance} shows how guidance changes individual sprites. In the first spell/item column, a curved diagonal shape at $w=1$ gives way to a rectangular, book-like shape at $w=3$.
+Raising $w$ from 1 to 3 added 46 matches. Spells and items accounted for 35 of them. In the first spell/item column of Figure~\ref{fig:guidance}, a curved shape gives way to a rectangular book-like outline. The default $w=1.5$ stayed fixed throughout the grid studies.
 
-Raising $w$ from 1 to 3 increased matches from 592 to 638 (Table~\ref{tab:guidance}). Spells and items accounted for 35 of these 46 additional matches, rising from 91 to 126. Heroes already matched in all 128 trials at $w=1$. The class with the largest apparent gain was also the one the classifier found hardest to recognize in real images.
-
-\textbf{Proximity to training images.} The nearest-neighbor distance was 0.227 for real held-out images. For generated sprites it fell from 0.234 at $w=0$ to 0.211 at $w=2$, then rose to 0.215 at $w=3$. None of the 3,200 outputs in this comparison matched a training image exactly after rounding to 8-bit RGB. This check cannot rule out memorization of local textures or outlines.
-
-\clearpage
-\subsection{Interpolating between class labels}
-
-During training, the model saw only one-hot class vectors or a zero vector. To see how it responds to an unseen combination, I fixed the initial noise and mixed two labels using $c_\lambda=(1-\lambda)c_{\rm hero}+\lambda c_{\rm side}$.
+\subsection{Mixing two labels}
+Training used one-hot or zero class vectors. At inference I tried $c_\lambda=(1-\lambda)c_{\rm hero}+\lambda c_{\rm side}$, holding all other inputs fixed. At $\lambda=0.5$ the CNN predicted 47 heroes, 73 side-facing characters and eight other sprites. The weights interpolate conditioning inputs and need not equal class probabilities.
 
 \begin{figure}[!htbp]
 \centering
-\sheet{.675}{mixture}{$\lambda=0$,$\lambda=0.25$,$\lambda=0.50$,$\lambda=0.75$,$\lambda=1$}{}
-\caption{Interpolation from hero to side-facing character. Each column holds noise fixed as the side-facing weight $\lambda$ increases. The cosine model uses 20 DDIM steps and $w=1.5$.}
+\sheet{.47}{mixture}{$\lambda=0$,$\lambda=0.25$,$\lambda=0.50$,$\lambda=0.75$,$\lambda=1$}{}
+\caption{Each column fixes the initial noise as the condition shifts from hero to side-facing character.}
 \label{fig:mix}
+\end{figure}
+\clearpage
+
+\section{Separating the training schedule from the sampling grid}
+\subsection{A controlled comparison at five steps}
+With $B$ updates, I first set $q=k/B$ for $k=B,\ldots,0$. A uniform grid in time uses $u=q$. A grid in angle targets $\theta=\pi q/2$ and a grid in variance targets $s^2=q$. I inverted the training schedule for each target and rounded to integer training indices. Table~\ref{tab:schemes} lists the resulting five-step paths.
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lcc@{}}
+\toprule
+Training schedule & Equal angles & Equal variances\\
+\midrule
+Cosine & $\mathbf{100,80,60,40,20,0}$ & $100,70,56,44,30,0$\\
+Linear variance & $100,90,65,35,10,0$ & $\mathbf{100,80,60,40,20,0}$\\
+\bottomrule
+\end{tabular*}
+\caption{The two bold paths also give uniform time. A time-uniform comparison therefore crosses columns, while either column alone matches the spacing rule across models.}
+\label{tab:schemes}
+\end{table}
+
+For example, the first jump from $t=100$ to 80 moves the cosine model through $18^\circ$ of noise angle. On the linear variance schedule, the same jump spans $90^\circ-\arcsin\sqrt{0.8}\approx26.6^\circ$. Moving the first stop to 90 makes the latter jump $18.4^\circ$. Matching time thus gives one model a much larger initial jump.
+
+I froze the design before scoring the four new training pairs. Each setting used the same four fresh batches of 128 Gaussian noise vectors (920100--920103), each crossed with five classes. The unit of replication is a training pair. Reusing noise makes differences paired within a run.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Cosine minus linear} & \multicolumn{2}{c}{First node effect} & \multicolumn{2}{c}{Linear at $t=96$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+Seed & Time & Angle & Variance & Cosine & Linear & vs.\ 90 & vs.\ 99 \\
+\midrule
+\tableinput results/robust/seeds.tex
+\bottomrule
+\end{tabular*}
+\caption{Paired differences in CNN match rate, in percentage points (pp). The first three differences are signed, so opposite effects can cancel. The remaining columns hold weights fixed and include the tests in Section~6. Mean and sample SD use only the four new pairs.}
+\end{table}
+
+Under uniform time, the cosine model led in all four new pairs. For common angle spacing, the ranking split two wins apiece, with only two to six matches separating the models out of 2,560. To avoid cancellation, I took the absolute gap within each training pair before averaging. The result was $3.56\pm0.44$ pp under uniform time, $0.12\pm0.08$ under uniform angle and $0.48\pm0.51$ under uniform variance. Both common grids narrowed the gap in every new pair. Small differences alone cannot establish equivalence.
+
+\subsection{Which of the four switches accounts for the gain?}
+Each variance-grid interior time can be replaced with the corresponding angle-grid time. I evaluated all $2^4$ paths on each checkpoint. Let $f(S)$ denote the match rate in percent after switching the subset $S$. For each of the $4!$ switch orders $\pi$, let $P_i^\pi$ denote the indices before $i$. I assigned node $i$ its average marginal contribution (the Shapley value),
+\[
+ \phi_i=\frac{1}{24}\sum_\pi \bigl[f(P_i^\pi\cup\{i\})-f(P_i^\pi)\bigr].
+\]
+The contributions sum to the full change. The first interior time contributed most on all ten checkpoints. Across the new pairs, its mean contribution was 3.37 of 3.44 pp for cosine ($70\to80$) and 3.26 of 3.60 pp for linear variance ($80\to90$). This ranking applies to the candidate times in Table~\ref{tab:schemes}.
+
+\clearpage
+
+\section{How short should the first step be?}
+I varied the first interior time in the path $100\to t\to60\to40\to20\to0$ and kept the weights fixed.
+For the linear variance model, the very first DDIM update combines the same clipped clean estimate and initial noise $z$ as $x_t=\sqrt{1-t/100}\,\hat x_0+\sqrt{t/100}\,z$. At $t=90,96,99$ the coefficient on $\hat x_0$ drops from 0.316 to 0.200 to 0.100. Meanwhile the next jump grows from 30 to 36 to 39 indices. The intervention changes both jumps.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.94\linewidth]{results/first-time/sweep.png}
+\caption{Exploration on training seed 201. Each point in A uses the same 512 noise draws, crossed with five target classes. Panel B holds out another 1,024 noise draws. Pointwise intervals resample complete draws with their five requests together, using 20,000 paired bootstrap resamples.}
+\label{fig:sweep}
+\end{figure}
+
+\textbf{Separating selection from testing.} I scanned all 39 integers from 61 to 99. Ties went to the smaller time. I then compared the selected time with 80, 90 and 99 on fresh draws. With the original linear variance weights, moving 90 to 96 gained 118 matches and lost 21. Spells/items added 98 net matches, while the other classes together lost one.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.75\linewidth]{results/first-time/spells.png}
+\caption{The first ten spell/item requests for the same noise batch in panel B (seed 820100). In column \#2, the blue shape persists while the CNN assigns three different labels.}
+\end{figure}
+
+\textbf{Replication.} I froze the selected times before scoring the new training pairs. For linear variance, 96 beat 90 by $1.49\pm0.62$ pp and 99 by $3.94\pm0.78$ pp. Both signs held in all four pairs. On cosine, 85 beat 99 in all four pairs, but 85 and 90 each led twice. These tests identify a penalty near the endpoint without establishing a unique optimum.
+
+\clearpage
+\section{How does sensitivity change with the step budget?}
+
+I measured the angle-minus-variance change in CNN match rate for each model and averaged the \emph{absolute} changes within each pair. This captures sensitivity even if the two changes have opposite signs. Figures and tables on this page use seeds 202--205.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{results/robust/budget.png}
+\caption{Means and full ranges over four new training seeds. Panel A retains the sign of the change. Panel B counts requests for which the CNN predicts a different class under the two grids, including cases where both predictions miss.}
 \end{figure}
 
 \begin{table}[!htbp]
 \centering\small
-\begin{tabular*}{.84\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
 \toprule
-Side-facing weight $\lambda$ & 0 & 0.25 & 0.50 & 0.75 & 1\\
+& \multicolumn{2}{c}{Cosine (\%)} & \multicolumn{2}{c}{Linear (\%)} & \multicolumn{2}{c}{Sensitivity (pp)} & \multicolumn{1}{c}{Labels} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Steps & Angle & Variance & Angle & Variance & All & No spells & changed (\%) \\
 \midrule
-Hero & 128 & 128 & 47 & 0 & 0\\
-Side-facing & 0 & 0 & 73 & 123 & 127\\
-Other three classes & 0 & 0 & 8 & 5 & 1\\
+\tableinput results/robust/budgets.tex
 \bottomrule
 \end{tabular*}
-\caption{Predicted classes for the same 128 draws at each weight. Mixed labels have no single correct class, so I report counts without a match rate.}
-\label{tab:mix}
+\caption{Mean class match rates and paired grid effects. The no-spells column excludes all spell/item requests and recomputes sensitivity on 2,048 outputs per setting.}
 \end{table}
 
-At $\lambda=0.5$ (middle row of Figure~\ref{fig:mix}), the classifier labeled 47 of 128 sprites as heroes, 73 as side-facing characters and eight as other classes (Table~\ref{tab:mix}). Equal weights did not produce a 50/50 split.
+Sensitivity fell from 3.97 pp at three steps to 1.18 at 20 and 0.48 at 50. It declined at each tested budget in all four new pairs. Sensitivity in the original pair broke this pattern, rising from 4.02 at three steps to 4.55 at five.
 
-\section{Discussion and conclusion}
+\textbf{Discretization.} At 50 updates the ideal angle grid for linear variance rounds to six repeated indices. I minimized squared time displacement subject to strict ordering and fixed endpoints. The largest adjustment from the continuous target was 2.55 indices. All other grids used ordinary rounding.
 
-At 20 steps, DDIM took 19\% of the time required for 100 steps and lost three class matches out of 640. Ten steps produced the same match count as 20, with less within-class variation (0.331 versus 0.345). Both fell below the distance of 0.408 for real held-out sprites.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.97\linewidth]{results/robust/samples.png}
+\caption{The first three spell/item requests for training seed 202 and noise seed 920100. Columns reuse the same three noise draws at each budget. Teal marks a CNN match and orange a miss.}
+\end{figure}
 
-Even with identical and mirrored masks grouped together, similar characters can still appear in both sets. Class agreement measures how readily the classifier recognizes the requested label. Assessing visual quality requires human judgment.
+\textbf{A small difference can hide changed decisions.} At 20 steps, the mean absolute change in match rate was 1.18 pp, yet the CNN changed its label on 2.22\% of paired requests. Gains and losses can cancel, and two different predictions can both miss. The fraction of labels that change gives a complementary measure of sensitivity.
 
-{\small\textbf{AI disclosure.} I used OpenAI Codex to help write code, verify experiments and prepare this report.}
+\clearpage
+\section{Do the results depend on the evaluator?}
+\textbf{A second classifier.} I re-evaluated the 542,720 outputs from the four replication pairs with Gaussian kernel ridge regression on flattened RGB. I used the same training set, added horizontal reflections and used inverse-frequency weights. The kernel was $\exp(-\|x-y\|^2/d)$ with $d$ the median squared distance between training images. The ridge penalty was 0.1.
 
-\begin{thebibliography}{9}\small\setlength{\itemsep}{2pt}
+Of 258 real held-out sprites, the CNN classified 237 correctly and the kernel classifier 230. The CNN mislabeled 20 spells/items as side-facing characters. The kernel classifier called 20 spells/items non-heroes. The two classifiers share training images but make different errors.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Five-step absolute gap} & \multicolumn{1}{c}{Linear} & \multicolumn{4}{c}{Grid sensitivity by steps}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-5}\cmidrule(l){6-9}
+Evaluator & Time & Angle & Variance & 96 vs.\ 90 & 3 & 5 & 20 & 50\\
+\midrule
+\tableinput results/quality/comparison.tex
+\bottomrule
+\end{tabular*}
+\caption{Mean differences in percentage points across seeds 202--205. Columns 2--4 compare models, column 5 moves one time on a fixed tail, and the final four columns compare grids within models.}
+\end{table}
+
+Matching angles narrowed the gap for every pair under either classifier. The kernel classifier still favored cosine in all four pairs. It ranked the first node highest in all eight models, yet its sensitivity rose from three to five steps in all four pairs. Both evaluators showed decreasing sensitivity from five through 50 steps.
+
+Moving $t$ from 90 to 96 on the linear model added 153 net CNN matches, of which 127 came from spells/items. For kernel ridge, 120 of 121 came from that class. Excluding it left gains of just 0.32 and 0.01 pp, respectively.
+
+
+\textbf{Pixel comparisons.} Let $d$ now denote RMS distance on $[0,1]$. For generated images $X$ and held-out images $Y$ of the same class I computed the empirical energy distance
+\[
+ E=2\overline{d(X,Y)}-\overline{d(X,X')}-\overline{d(Y,Y')}.
+\]
+Each term averages all pairs, including the diagonal within sets. I averaged over classes and 128-draw batches. Lower values indicate closer empirical distributions in RGB space.
+
+At five steps, switching from variance to angle spacing raised spread in all eight models and reduced $E$ from 0.0528 to 0.0452 for cosine and from 0.0493 to 0.0429 for linear variance. Moving 90 to 96 on the fixed tail also reduced $E$ in all four linear models, from 0.0434 to 0.0423 on average. At the same time, the mean distance to the nearest training image in either orientation fell from 0.2014 to 0.1986. No 8-bit output exactly matched a training image or its reflection. Near copies remain possible.
+
+
+\section{Conclusion}
+The apparent advantage of cosine training depended on where DDIM took its five steps. For a fair comparison here, I would match noise angles and report the actual indices. I would then test the first interior time before tuning the other three. This recommendation rests on four new training pairs, one data split and a fixed guidance weight. Neither classifier measures human preference. I prepared a blinded comparison of 20 pairs. No human ratings enter these results.
+
+{\small\textbf{AI disclosure.} I used OpenAI Codex for implementation, experimental checks and report preparation.}
+
+\begin{thebibliography}{9}\small\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
 \bibitem{ddpm} J. Ho, A. Jain, and P. Abbeel. \href{https://arxiv.org/abs/2006.11239}{Denoising Diffusion Probabilistic Models}. 2020.
 \bibitem{ddim} J. Song, C. Meng, and S. Ermon. \href{https://arxiv.org/abs/2010.02502}{Denoising Diffusion Implicit Models}. 2020.
 \bibitem{cfg} J. Ho and T. Salimans. \href{https://arxiv.org/abs/2207.12598}{Classifier-Free Diffusion Guidance}. 2022.
 \bibitem{velocity} T. Salimans and J. Ho. \href{https://arxiv.org/abs/2202.00512}{Progressive Distillation for Fast Sampling of Diffusion Models}. 2022.
+\bibitem{ays} A. Sabour, S. Fidler, and K. Kreis. \href{https://arxiv.org/abs/2404.14507}{Align Your Steps: Optimizing Sampling Schedules in Diffusion Models}. 2024.
 \bibitem{data} Fudan University. \href{https://github.com/fudan-generative-vision/diffusion-genAI-course/blob/main/slides/L6-Machine-Learning-Frameworks-and-Tools.pdf}{Diffusion GenAI, Lecture 6, pp. 46--47}. \href{https://github.com/Ryota-Kawamura/How-Diffusion-Models-Work/tree/c8c795484de1715778375747a018b4032c5de0ba}{How Diffusion Models Work sprite dataset}.
 \end{thebibliography}
 \end{document}

@@ -20,12 +20,13 @@ def targets(model, spacing, steps):
         raise ValueError((model, spacing))
     if not 1 <= steps <= 100:
         raise ValueError(steps)
+    if spacing == "time" or spacing == DEFAULT[model]:
+        # Multiply before dividing so half-index ties (e.g. 57.5) stay exact.
+        return tuple(100 * k / steps for k in range(steps, -1, -1))
     result = []
     for k in range(steps + 1):
         q = k / steps
-        if spacing == "time" or spacing == DEFAULT[model]:
-            u = q
-        elif spacing == "angle":
+        if spacing == "angle":
             u = math.sin(math.pi * q / 2) ** 2
         else:
             u = 2 * math.asin(math.sqrt(q)) / math.pi

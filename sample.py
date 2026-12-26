@@ -8,6 +8,7 @@ import torch
 from PIL import Image
 
 from diffusion import CLASSES, SCHEDULES, SpriteNet, T, schedule
+from robust_design import integer_grid, targets
 
 
 def load(path):
@@ -93,6 +94,12 @@ def main():
     p.add_argument("--out", default="samples.png")
     p.add_argument("--method", choices=["ddpm", "ddim"], default="ddim")
     p.add_argument("--steps", type=int)
+    p.add_argument(
+        "--spacing",
+        choices=("time", "angle", "variance"),
+        default="time",
+        help="DDIM spacing rule for the checkpoint's noise schedule (default: time)",
+    )
     p.add_argument("--cfg", type=float, default=1.5)
     p.add_argument("--seed", type=int, default=2026)
     p.add_argument("--columns", type=int, default=8)
@@ -106,15 +113,32 @@ def main():
         args.context and not all(map(math.isfinite, args.context))
     ):
         p.error("CFG and context weights must be finite")
+    k = args.steps if args.steps is not None else (T if args.method == "ddpm" else 20)
+    if not 1 <= k <= T:
+        p.error(f"steps must be between 1 and {T}")
+    if args.method == "ddpm" and (k != T or args.spacing != "time"):
+        p.error(f"DDPM requires {T} consecutive timesteps")
     torch.set_num_threads(4)
     net = load(args.model)
     labels = torch.eye(5) if args.context is None else torch.tensor([args.context])
     n = args.columns
     z = torch.randn(n, 16, 16, 3, generator=torch.Generator().manual_seed(args.seed))
-    k = args.steps if args.steps is not None else (T if args.method == "ddpm" else 20)
+    grid = None
+    if args.method == "ddim":
+        grid = integer_grid(targets(net.schedule_name, args.spacing, k))
+        print(f"DDIM grid ({args.spacing}):", *grid)
     images = torch.cat(
         [
-            generate(net, z, c.expand(n, -1), k, args.cfg, args.method, args.seed + 1)
+            generate(
+                net,
+                z,
+                c.expand(n, -1),
+                k,
+                args.cfg,
+                args.method,
+                args.seed + 1,
+                grid=grid,
+            )
             for c in labels
         ]
     )

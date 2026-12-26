@@ -10,6 +10,7 @@ import torch
 from PIL import Image
 
 from diffusion import CLASSES, T, dataset, fold, loss, schedule, unfold
+from robust_design import integer_grid, targets
 from sample import generate, load
 
 RESULTS = Path(__file__).resolve().parent / "results"
@@ -31,6 +32,20 @@ def check_sampler(net, z, lab):
     p = generate(net, z, lab, 10, 1.5, seed=0)
     q = generate(net, z, lab, 10, 1.5, seed=500)
     assert torch.equal(p, q)
+    for k in range(1, T + 1):
+        original = torch.linspace(T, 0, k + 1).round().int().tolist()
+        assert list(integer_grid(targets(kind, "time", k))) == original
+    time = (100, 80, 60, 40, 20, 0)
+    angle = integer_grid(targets(kind, "angle", 5))
+    variance = integer_grid(targets(kind, "variance", 5))
+    if kind == "cosine":
+        assert angle == time and variance == (100, 70, 56, 44, 30, 0)
+    else:
+        assert variance == time and angle == (100, 90, 65, 35, 10, 0)
+    assert torch.equal(generate(net, z, lab, 5), generate(net, z, lab, 5, grid=time))
+    assert not torch.equal(
+        generate(net, z, lab, 5, grid=angle), generate(net, z, lab, 5, grid=variance)
+    )
     assert not torch.allclose(p, generate(net, z, lab.roll(1, 0), 10, 1.5))
     assert torch.equal(
         generate(net, z, lab, 10, 0), generate(net, z, lab.roll(1, 0), 10, 0)
