@@ -1,29 +1,29 @@
-# 模型与实验结果
+# Models and results
 
-[项目首页](../README.md) · [复现指南](../docs/README.md) · [实验报告](../reports/Sprite-Diffusion.pdf)
+[Project overview](../README.md) · [Reproduction guide](../docs/README.md) · [Report](../reports/Sprite-Diffusion.pdf)
 
-## 训练权重
+## Trained models
 
-| 数据集 | 训练种子 | 余弦调度 | 线性方差调度 |
+| Dataset | Training seed | Cosine schedule | Linear variance schedule |
 | --- | --- | --- | --- |
-| 像素精灵 · 基线 | 201 | [模型](baseline/cosine/model.pt) | [模型](baseline/linear-variance/model.pt) |
-| 像素精灵 · 复核 | 202 | [模型](robust/models/202/cosine/model.pt) | [模型](robust/models/202/linear-variance/model.pt) |
-| 像素精灵 · 复核 | 203 | [模型](robust/models/203/cosine/model.pt) | [模型](robust/models/203/linear-variance/model.pt) |
-| 像素精灵 · 复核 | 204 | [模型](robust/models/204/cosine/model.pt) | [模型](robust/models/204/linear-variance/model.pt) |
-| 像素精灵 · 复核 | 205 | [模型](robust/models/205/cosine/model.pt) | [模型](robust/models/205/linear-variance/model.pt) |
-| MNIST | 206 | [模型](transfer/mnist/cosine/model.pt) | [模型](transfer/mnist/linear-variance/model.pt) |
-| Fashion-MNIST | 206 | [模型](transfer/fashion/cosine/model.pt) | [模型](transfer/fashion/linear-variance/model.pt) |
+| Sprites · baseline | 201 | [Model](baseline/cosine/model.pt) | [Model](baseline/linear-variance/model.pt) |
+| Sprites · replication | 202 | [Model](robust/models/202/cosine/model.pt) | [Model](robust/models/202/linear-variance/model.pt) |
+| Sprites · replication | 203 | [Model](robust/models/203/cosine/model.pt) | [Model](robust/models/203/linear-variance/model.pt) |
+| Sprites · replication | 204 | [Model](robust/models/204/cosine/model.pt) | [Model](robust/models/204/linear-variance/model.pt) |
+| Sprites · replication | 205 | [Model](robust/models/205/cosine/model.pt) | [Model](robust/models/205/linear-variance/model.pt) |
+| MNIST | 206 | [Model](transfer/mnist/cosine/model.pt) | [Model](transfer/mnist/linear-variance/model.pt) |
+| Fashion-MNIST | 206 | [Model](transfer/fashion/cosine/model.pt) | [Model](transfer/fashion/linear-variance/model.pt) |
 
-每个 `model.pt` 旁的 `train.json` 记录训练配置、损失与权重摘要。两份 `probe.pt` 是数字和服饰的评估分类器。以数字生成为例，从仓库根目录运行以下命令。
+Each checkpoint has a companion `train.json` file with training settings, losses and a checksum for the weights. The two `probe.pt` files contain the classifiers for digits and clothing. To generate digits, run this command from the repository root.
 
 ~~~bash
 python -m sprite_diffusion --model results/transfer/mnist/cosine/model.pt --steps 5 --spacing angle --out run/digits.png
 ~~~
 
-## 实验记录
+## Experiment records
 
-- [baseline/](baseline/) 包含[镜像划分核验](baseline/split.json)、[采样器对比](baseline/cosine/samplers.png)和[类别引导](baseline/cosine/guidance.png)。
-- [grid/](grid/) 和 [nodes/](nodes/) 保存交叉对照和 16 种路径的预测。
-- [first-time/](first-time/) 保存首次扫描和新噪声复核的记录。
-- [robust/](robust/) 保存[权重校验记录](robust/checkpoints.csv)和五种步数的复核结果，[quality/](quality/) 保存第二分类器和像素统计。
-- [transfer/](transfer/) 保存数字和服饰的权重、预测与样例，[attribution/](attribution/) 汇总全部逐点对照与 Shapley 值。
+- [baseline/](baseline/) contains the [split audit](baseline/split.json), [sampler comparison](baseline/cosine/samplers.png) and [class guidance examples](baseline/cosine/guidance.png).
+- [grid/](grid/) and [nodes/](nodes/) contain the grid comparisons and predictions for all 16 combinations of interior timesteps.
+- [first-time/](first-time/) contains the initial sweep and the follow-up with fresh noise draws.
+- [robust/](robust/) contains [checkpoint checksums](robust/checkpoints.csv) and replication results for five sampling budgets. [quality/](quality/) contains results from a second classifier and pixel statistics.
+- [transfer/](transfer/) contains weights, predictions and examples for digits and clothing. [attribution/](attribution/) collects the paired comparisons and Shapley values across datasets.
