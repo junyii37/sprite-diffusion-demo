@@ -1,6 +1,6 @@
 # Five-step DDIM grid comparison
 
-I compared two trained sprite models at matched noise levels. Both use the same mirror-disjoint split and the same initial noise for each request.
+We compared two trained sprite models at matched noise levels. Both use the same mirror-disjoint split and the same initial noise for each request.
 
 ![Fixed-weight comparison and samples](results/grid/comparison.png)
 

@@ -24,7 +24,7 @@ The first node ranked highest among the four Shapley contributions for both eval
 
 Each model reuses four noise batches (920100–920103) with 128 draws and five target classes per draw. The four training pairs share the noise panel and data split. Each model has 26 or 27 distinct paths after removing aliases. Across the 212 combinations of checkpoint and path, replaying 542,720 requests reproduced every original CNN label and all batch-level spreads within 0.000001. The requests share noise and model weights. The four training pairs are the units for variation across training runs.
 
-I fit a second classifier using a Gaussian kernel on RGB values in [0,1]. The [specification](QUALITY_DESIGN.md) sets the bandwidth from the training data. The training set has 1,464 images plus their flips. For class frequency p, each training example receives weight 1/(5p). The dual system adds 0.1 × 5p to each corresponding diagonal entry of the kernel matrix. Predictions use the largest of the five regression outputs.
+We fit a second classifier using a Gaussian kernel on RGB values in [0,1]. The [specification](QUALITY_DESIGN.md) sets the bandwidth from the training data. The training set has 1,464 images plus their flips. For class frequency p, each training example receives weight 1/(5p). The dual system adds 0.1 × 5p to each corresponding diagonal entry of the kernel matrix. Predictions use the largest of the five regression outputs.
 
 | On 258 real held-out images | Correct | Accuracy | Macro recall | Spells/items correct |
 |---|---:|---:|---:|---:|
@@ -47,7 +47,7 @@ Sensitivity is the absolute difference in class agreement between angle and vari
 
 ## Pixel comparisons
 
-Spread averages RMS differences across distinct draws of the same requested class. For the energy statistic, I computed twice the mean generated-to-held-out RMS distance, then subtracted both within-set means including diagonal zeros. Each term uses the same class. Each class and 128-draw batch receives equal weight. A smaller value indicates closer empirical distributions under this RGB metric. Nearest is the mean minimum RMS distance to a training image in either orientation.
+Spread averages RMS differences across distinct draws of the same requested class. For the energy statistic, we computed twice the mean generated-to-held-out RMS distance, then subtracted both within-set means including diagonal zeros. Each term uses the same class. Each class and 128-draw batch receives equal weight. A smaller value indicates closer empirical distributions under this RGB metric. Nearest is the mean minimum RMS distance to a training image in either orientation.
 
 | Schedule and five-step path | Spread | Energy | Nearest |
 |---|---:|---:|---:|

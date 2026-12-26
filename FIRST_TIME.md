@@ -1,6 +1,6 @@
 # First-step length in five-step DDIM
 
-[Experiment 2](EXPERIMENT2.md) found that moving the first interior time from 80 to 90 accounted for most of the improvement on the linear variance model. I tested successively shorter opening steps.
+[Experiment 2](EXPERIMENT2.md) found that moving the first interior time from 80 to 90 accounted for most of the improvement on the linear variance model. We tested successively shorter opening steps.
 
 **The gain reverses near the endpoint.** With five updates and the same linear variance checkpoint, a first step from 100 to 96 improved the requested-class match rate over 100 to 90 in all eight new noise batches. Shortening it to 100 to 99 erased almost the entire gain over the original grid. A single class, spells/items, accounted for the improvement from 90 to 96.
 
@@ -8,10 +8,10 @@
 
 ## Selection and confirmation
 
-I tested every integer t from 61 to 99 on the path **100 → t → 60 → 40 → 20 → 0**. Both models used the same noise draws, guidance scale 1.5, clipping rule and evaluation CNN. Each model used one frozen checkpoint from training seed 201, after 12,000 updates on the mirror-disjoint split. The classifier was trained on the training split with seed 31415.
+We tested every integer t from 61 to 99 on the path **100 → t → 60 → 40 → 20 → 0**. Both models used the same noise draws, guidance scale 1.5, clipping rule and evaluation CNN. Each model used one frozen checkpoint from training seed 201, after 12,000 updates on the mirror-disjoint split. The classifier was trained on the training split with seed 31415.
 
-1. **Scan.** Four batches from Experiment 2 (seeds 20100–20103) provided 512 noise vectors. I reused each vector for five classes, giving 2,560 outputs per time and model. The report batch (seed 2026) stayed separate. All 12,800 predictions shared with Experiment 2 matched exactly.
-2. **Lock the choice.** I maximized pooled class matches, breaking ties in favor of the smaller t. Linear variance tied at 96 and 97 (2,420/2,560), and cosine tied at 85 and 87 (2,435/2,560). I recorded 96 and 85 in the [protocol](results/first-time/protocol.json) before sampling the confirmation batches.
+1. **Scan.** Four batches from Experiment 2 (seeds 20100–20103) provided 512 noise vectors. We reused each vector for five classes, giving 2,560 outputs per time and model. The report batch (seed 2026) stayed separate. All 12,800 predictions shared with Experiment 2 matched exactly.
+2. **Lock the choice.** We maximized pooled class matches, breaking ties in favor of the smaller t. Linear variance tied at 96 and 97 (2,420/2,560), and cosine tied at 85 and 87 (2,435/2,560). We recorded 96 and 85 in the [protocol](results/first-time/protocol.json) before sampling the confirmation batches.
 3. **Confirm.** Eight fresh batches (seeds 820100–820107) supplied 1,024 noise vectors. Each model ran at its selected time and at 80, 90 and 99. The table reports only these new draws. The other tied candidates were outside this confirmation set.
 
 | Model | First interior time | CNN matches / 5,120 | Rate | Spells/items / 1,024 | Other four classes / 4,096 | Mean RMS |
@@ -29,11 +29,11 @@ Bold rows identify the choices made on the scan. RMS averages within-class pairw
 
 ## Evidence across noise batches
 
-For linear variance, changing 90 to 96 gained 118 matches and lost 21, a net **+1.89 percentage points** (paired 95% interval +1.46 to +2.34). Moving from 96 to 99 then cost **5.78 points** (loss of 5.18 to 6.41). At 99 the difference from the original time 80 was just +0.10 points (−0.45 to +0.63). Differences use unrounded counts.
+For linear variance, changing 90 to 96 gained 118 matches and lost 21, a net **+1.89 percentage points** (paired 95% interval +1.46 to +2.34). Moving from 96 to 99 then cost **5.78 points** (loss of 5.18 to 6.41). At 99 the difference from the original time 80 was +0.10 points (−0.45 to +0.63). Differences use unrounded counts.
 
-For cosine, the scan gave 85 just two more matches than 90 out of 2,560. On fresh draws 90 led 85 by 20 matches, or **+0.39 points** (+0.10 to +0.70). The ranking near the top changed. The drop at 99 was much larger, at 9.86 points relative to 90.
+For cosine, the scan gave 85 two more matches than 90 out of 2,560. On fresh draws 90 led 85 by 20 matches, or **+0.39 points** (+0.10 to +0.70). The ranking near the top changed. The drop at 99 was much larger, at 9.86 points relative to 90.
 
-Each interval uses the 2.5th and 97.5th percentiles of 20,000 paired bootstrap resamples (seed 62813). I sampled 1,024 noise vectors with replacement and kept each vector's five class requests and both settings together. Intervals are pointwise, without adjustment for multiple comparisons. They quantify variation from fresh noise with the same weights and classifier. [Four additional training pairs](REPLICATION.md) measure variation across runs.
+Each interval uses the 2.5th and 97.5th percentiles of 20,000 paired bootstrap resamples (seed 62813). We sampled 1,024 noise vectors with replacement and kept each vector's five class requests and both settings together. Intervals are pointwise, without adjustment for multiple comparisons. They quantify variation from fresh noise with the same weights and classifier. [Four additional training pairs](REPLICATION.md) measure variation across runs.
 
 ## Changes in the generated sprites
 
