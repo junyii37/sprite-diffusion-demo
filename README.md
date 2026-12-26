@@ -49,6 +49,8 @@ On MNIST and Fashion-MNIST, switching the first timestep lowered agreement in 30
 | [results/](results/) | Model weights, samples, training logs, per-image predictions and summary tables |
 | [tests/](tests/) | Run `python -m tests` to verify the models, predictions and attribution tables offline |
 
-Individual project for Diffusion GenAI at Fudan University.
+## Contributors
 
-**AI disclosure.** I used OpenAI Codex for implementation, experimental checks and report preparation.
+[**junyii37**](https://github.com/junyii37) is the author of this individual project for Diffusion GenAI at Fudan University.
+
+**AI disclosure.** I used [OpenAI Codex](https://github.com/codex) to help implement the models, verify the experiments and prepare the report.
