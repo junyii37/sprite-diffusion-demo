@@ -1,7 +1,8 @@
 """Fixed design for the training-seed and DDIM budget experiments. No model imports."""
 
+import itertools
 import math
-from functools import lru_cache
+from functools import cache
 
 SEEDS = (201, 202, 203, 204, 205)
 NOISE = (920100, 920101, 920102, 920103)
@@ -49,7 +50,7 @@ def integer_grid(ideal):
     return (100,) + min(paths.values())[1][::-1]
 
 
-@lru_cache(maxsize=None)
+@cache
 def schedule(model):
     """Map each distinct trajectory to all names that denote it."""
     paths = {}
@@ -58,7 +59,7 @@ def schedule(model):
         if not (
             grid[0] == 100
             and grid[-1] == 0
-            and all(a > b for a, b in zip(grid, grid[1:]))
+            and all(a > b for a, b in itertools.pairwise(grid))
         ):
             raise ValueError((name, grid))
         paths.setdefault(grid, []).append(name)
