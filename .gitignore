@@ -26,3 +26,6 @@ __pycache__/
 
 !/results/linear-variance/model.pt
 private-author.tex
+
+# Matched training replicates for the DDIM studies
+!/results/robust/models/*/*/model.pt
