@@ -2,6 +2,8 @@
 
 复旦大学 Diffusion GenAI 个人 Demo。用 16 × 16 RGB 精灵图训练条件扩散模型，比较余弦和线性累积噪声方差、DDPM 与 DDIM、无分类器引导（CFG）和混合类别。项目使用 Python、PyTorch 和 CPU。英文技术报告见 [Sprite-Diffusion.pdf](Sprite-Diffusion.pdf)。
 
+新增[五步 DDIM 采样节点交叉实验](EXPERIMENT1.md)，单独列出新结果和复现命令。
+
 ## 数据划分与核验
 
 [课程数据](https://github.com/Ryota-Kawamura/How-Diffusion-Models-Work/tree/c8c795484de1715778375747a018b4032c5de0ba)有 89,400 条记录，同一个 1,788 条的块重复了 50 次。每块后 894 张是前半的水平镜像。按 RGB 去重得到 1,722 张图，合并镜像后有 891 组。原来的分层随机划分允许同一图的不同朝向跨集，而评估分类器训练时会执行随机水平翻转。

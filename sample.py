@@ -24,7 +24,7 @@ def load(path):
 
 
 @torch.inference_mode()
-def generate(net, z, labels, steps=20, scale=1.5, alg="ddim", seed=99):
+def generate(net, z, labels, steps=20, scale=1.5, alg="ddim", seed=99, *, grid=None):
     if not (1 <= steps <= T) or alg not in ["ddim", "ddpm"]:
         raise ValueError("choose ddim or ddpm and 1 to 100 steps")
     if alg == "ddpm" and steps != T:
@@ -32,7 +32,17 @@ def generate(net, z, labels, steps=20, scale=1.5, alg="ddim", seed=99):
     x = z.clone()
     rng = torch.Generator().manual_seed(seed)
     cond = torch.cat((torch.zeros_like(labels), labels))
-    grid = torch.linspace(T, 0, steps + 1).round().int().tolist()
+    if grid is None:
+        grid = torch.linspace(T, 0, steps + 1).round().int().tolist()
+    elif (
+        alg != "ddim"
+        or len(grid) != steps + 1
+        or any(type(i) is not int for i in grid)
+        or grid[0] != T
+        or grid[-1] != 0
+        or any(i <= j for i, j in itertools.pairwise(grid))
+    ):
+        raise ValueError("DDIM requires steps + 1 decreasing integer nodes from T to 0")
     signal, noise = schedule(
         torch.arange(T + 1, dtype=torch.float64) / T, net.schedule_name
     )
