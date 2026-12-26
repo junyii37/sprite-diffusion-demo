@@ -1,0 +1,3 @@
+dataset,hits,count,accuracy
+mnist,969,1000,96.9
+fashion,853,1000,85.3

@@ -186,6 +186,7 @@ def analyze(root):
         "first_96_minus_90",
         "sensitivity_3",
         "sensitivity_5",
+        "sensitivity_10",
         "sensitivity_20",
         "sensitivity_50",
     ]

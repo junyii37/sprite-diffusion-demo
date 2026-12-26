@@ -97,11 +97,19 @@ def main():
     p.add_argument("--out", default="samples.png")
     p.add_argument("--method", choices=["ddpm", "ddim"], default="ddim")
     p.add_argument("--steps", type=int)
-    p.add_argument(
+    grids = p.add_mutually_exclusive_group()
+    grids.add_argument(
         "--spacing",
         choices=("time", "angle", "variance"),
         default="time",
         help="DDIM spacing rule for the checkpoint's noise schedule (default: time)",
+    )
+    grids.add_argument(
+        "--grid",
+        nargs="+",
+        type=int,
+        metavar="T",
+        help="explicit DDIM path, e.g. --grid 100 90 60 40 20 0",
     )
     p.add_argument("--cfg", type=float, default=1.5)
     p.add_argument("--seed", type=int, default=2026)
@@ -120,6 +128,18 @@ def main():
     ):
         p.error("CFG and context weights must be finite")
     k = args.steps if args.steps is not None else (T if args.method == "ddpm" else 20)
+    if args.grid is not None:
+        if args.method != "ddim":
+            p.error("an explicit grid requires DDIM")
+        if (
+            args.grid[0] != T
+            or args.grid[-1] != 0
+            or any(a <= b for a, b in itertools.pairwise(args.grid))
+        ):
+            p.error(f"grid must decrease strictly from {T} to 0")
+        if args.steps is not None and args.steps != len(args.grid) - 1:
+            p.error("grid must contain steps + 1 indices")
+        k = len(args.grid) - 1
     if not 1 <= k <= T:
         p.error(f"steps must be between 1 and {T}")
     if args.method == "ddpm" and (k != T or args.spacing != "time"):
@@ -135,8 +155,9 @@ def main():
     z = torch.randn(n, 16, 16, 3, generator=torch.Generator().manual_seed(args.seed))
     grid = None
     if args.method == "ddim":
-        grid = integer_grid(targets(net.schedule_name, args.spacing, k))
-        print(f"DDIM grid ({args.spacing}):", *grid)
+        grid = args.grid or integer_grid(targets(net.schedule_name, args.spacing, k))
+        name = "custom" if args.grid else args.spacing
+        print(f"DDIM grid ({name}):", *grid)
     images = torch.cat(
         [
             generate(

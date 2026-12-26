@@ -1,0 +1,210 @@
+{
+  "settings": {
+    "schedule": "linear-variance",
+    "split": "fashion-balanced",
+    "train_sha256": "944e495d08ccb5609716a7ad3a94999e541d2ef26e81c5ef1ba52467712c1594",
+    "steps": 12000,
+    "batch": 48,
+    "threads": 1,
+    "seed": 206,
+    "device": "cpu",
+    "processor": "x86_64",
+    "system": "Linux",
+    "torch": "2.7.1+cpu",
+    "parameters": 358364,
+    "train_size": 5000,
+    "test_size": 1000
+  },
+  "history": [
+    {
+      "step": 1,
+      "train": 0.905443,
+      "heldout": 0.894637,
+      "seconds": 0.49,
+      "peak_mib": 362.3
+    },
+    {
+      "step": 50,
+      "train": 0.778251,
+      "heldout": 0.706297,
+      "seconds": 3.96,
+      "peak_mib": 379.8
+    },
+    {
+      "step": 200,
+      "train": 0.360709,
+      "heldout": 0.30837,
+      "seconds": 9.992,
+      "peak_mib": 400.5
+    },
+    {
+      "step": 500,
+      "train": 0.135558,
+      "heldout": 0.129842,
+      "seconds": 21.697,
+      "peak_mib": 433.7
+    },
+    {
+      "step": 1000,
+      "train": 0.099334,
+      "heldout": 0.086781,
+      "seconds": 38.63,
+      "peak_mib": 451.9
+    },
+    {
+      "step": 1500,
+      "train": 0.086131,
+      "heldout": 0.076039,
+      "seconds": 68.383,
+      "peak_mib": 453.2
+    },
+    {
+      "step": 2000,
+      "train": 0.079557,
+      "heldout": 0.071231,
+      "seconds": 91.831,
+      "peak_mib": 453.2
+    },
+    {
+      "step": 2500,
+      "train": 0.075988,
+      "heldout": 0.068269,
+      "seconds": 126.173,
+      "peak_mib": 453.2
+    },
+    {
+      "step": 3000,
+      "train": 0.074068,
+      "heldout": 0.066432,
+      "seconds": 158.736,
+      "peak_mib": 453.2
+    },
+    {
+      "step": 3500,
+      "train": 0.072382,
+      "heldout": 0.065349,
+      "seconds": 185.699,
+      "peak_mib": 453.2
+    },
+    {
+      "step": 4000,
+      "train": 0.070077,
+      "heldout": 0.064371,
+      "seconds": 203.643,
+      "peak_mib": 461.9
+    },
+    {
+      "step": 4500,
+      "train": 0.068867,
+      "heldout": 0.063017,
+      "seconds": 218.126,
+      "peak_mib": 461.9
+    },
+    {
+      "step": 5000,
+      "train": 0.067915,
+      "heldout": 0.06237,
+      "seconds": 235.436,
+      "peak_mib": 461.9
+    },
+    {
+      "step": 5500,
+      "train": 0.066378,
+      "heldout": 0.061811,
+      "seconds": 258.979,
+      "peak_mib": 461.9
+    },
+    {
+      "step": 6000,
+      "train": 0.065681,
+      "heldout": 0.061329,
+      "seconds": 279.108,
+      "peak_mib": 461.9
+    },
+    {
+      "step": 6500,
+      "train": 0.064625,
+      "heldout": 0.060805,
+      "seconds": 309.485,
+      "peak_mib": 461.9
+    },
+    {
+      "step": 7000,
+      "train": 0.063765,
+      "heldout": 0.060535,
+      "seconds": 333.402,
+      "peak_mib": 461.9
+    },
+    {
+      "step": 7500,
+      "train": 0.063025,
+      "heldout": 0.060171,
+      "seconds": 355.779,
+      "peak_mib": 461.9
+    },
+    {
+      "step": 8000,
+      "train": 0.062104,
+      "heldout": 0.059889,
+      "seconds": 380.242,
+      "peak_mib": 461.9
+    },
+    {
+      "step": 8500,
+      "train": 0.061509,
+      "heldout": 0.059413,
+      "seconds": 399.093,
+      "peak_mib": 461.9
+    },
+    {
+      "step": 9000,
+      "train": 0.060711,
+      "heldout": 0.059088,
+      "seconds": 415.161,
+      "peak_mib": 478.9
+    },
+    {
+      "step": 9500,
+      "train": 0.060949,
+      "heldout": 0.058841,
+      "seconds": 434.221,
+      "peak_mib": 478.9
+    },
+    {
+      "step": 10000,
+      "train": 0.059683,
+      "heldout": 0.058705,
+      "seconds": 453.082,
+      "peak_mib": 478.9
+    },
+    {
+      "step": 10500,
+      "train": 0.059428,
+      "heldout": 0.058576,
+      "seconds": 470.987,
+      "peak_mib": 478.9
+    },
+    {
+      "step": 11000,
+      "train": 0.05866,
+      "heldout": 0.058435,
+      "seconds": 488.345,
+      "peak_mib": 478.9
+    },
+    {
+      "step": 11500,
+      "train": 0.059079,
+      "heldout": 0.058298,
+      "seconds": 505.114,
+      "peak_mib": 478.9
+    },
+    {
+      "step": 12000,
+      "train": 0.058732,
+      "heldout": 0.058298,
+      "seconds": 522.158,
+      "peak_mib": 478.9
+    }
+  ],
+  "model_sha256": "fdb275a3cddb636990155b2aede98c1a6caa05e4d7944316ae98ffc6976f0d0d"
+}

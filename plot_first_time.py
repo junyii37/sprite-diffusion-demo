@@ -82,28 +82,14 @@ def examples(root, meta):
             weight=weight,
         )
 
-    put(
-        52,
-        48,
-        "Spell and item requests on the linear variance model",
-        16,
-        weight="bold",
-    )
-    put(
-        52,
-        96,
-        f"Each column starts from the same noise across rows. These are the first ten draws from confirmation seed {seed}.",
-        10,
-        MUTED,
-    )
     for col in range(10):
-        put(224 + col * 126, 154, f"#{col}", 10, MUTED, ha="center")
+        put(224 + col * 126, 154, f"#{col}", 12, MUTED, ha="center")
     for j, t in enumerate(times):
         key = f"t{t}" if t in meta["confirmation_fixed"] else "selected"
         samples = draw(net, z[:32], [100, t, 60, 40, 20, 0])[c]
         rgb = ((samples + 1) * 127.5).round().clamp(0, 255).byte().numpy()
         y = 181 + 154 * j
-        put(52, y + 48, f"t = {t}", 11, INK, "bold")
+        put(52, y + 48, f"t = {t}", 13, INK, "bold")
         for col in range(10):
             x = 224 + col * 126
             ax = f.add_axes([(x - 48) / w, 1 - (y + 96) / h, 96 / w, 96 / h])
@@ -115,19 +101,14 @@ def examples(root, meta):
                 x,
                 y + 116,
                 "match" if hit else label,
-                9,
+                11,
                 "#006D72" if hit else "#AB4914",
                 "bold" if hit else "normal",
                 "center",
             )
-    put(
-        52,
-        h - 28,
-        "Labels show whether the CNN matched the request. For a miss, the label gives the predicted class.",
-        9.5,
-        MUTED,
+    f.savefig(
+        root / "spells.png", facecolor="white", bbox_inches="tight", pad_inches=0.1
     )
-    f.savefig(root / "spells.png", facecolor="white")
     plt.close(f)
 
 
@@ -138,7 +119,7 @@ def main(root):
     plt.rcParams.update(
         {
             "font.family": "DejaVu Sans",
-            "font.size": 10,
+            "font.size": 12,
             "text.color": INK,
             "xtick.color": MUTED,
             "ytick.color": MUTED,
@@ -159,29 +140,10 @@ def main(root):
             va="center",
         )
 
-    label(
-        0.039,
-        0.927,
-        "Five-step DDIM   /   How short should the first jump be?",
-        18,
-        INK,
-        True,
-    )
-    label(
-        0.039,
-        0.862,
-        "100  →  t  →  60  →  40  →  20  →  0      •      Larger t means a shorter first jump and a longer second jump.",
-        11,
-        MUTED,
-    )
-    label(0.039, 0.77, "A    All 39 choices for t", 13, INK, True)
-    label(0.575, 0.77, "B    Selected time vs. fixed alternatives", 13, INK, True)
-    label(0.039, 0.719, "CNN match rate on 2,560 sprites per setting", 10, MUTED)
-    label(
-        0.575, 0.719, "Paired differences on 5,120 new sprites per setting", 10, MUTED
-    )
-    ax = f.add_axes([0.084, 0.225, 0.44, 0.432])
-    bx = f.add_axes([0.70, 0.225, 0.255, 0.432])
+    label(0.023, 0.818, "A    CNN match rate by first timestep", 15, INK, True)
+    label(0.565, 0.818, "B    Selected timestep vs. alternatives", 15, INK, True)
+    ax = f.add_axes([0.08, 0.225, 0.415, 0.432])
+    bx = f.add_axes([0.693, 0.225, 0.26, 0.49])
     for a, axis in [(ax, "y"), (bx, "x")]:
         a.set_axisbelow(True)
         a.grid(axis=axis, lw=0.85, color=GRID)
@@ -224,16 +186,16 @@ def main(root):
             textcoords="offset points",
             va="center",
             ha="center",
-            fontsize=10,
+            fontsize=12,
             color=c,
             weight="bold",
             arrowprops={"arrowstyle": "-", "color": c, "shrinkB": 6},
         )
         label(
-            0.081 + idx * 0.143,
-            0.664,
+            0.051 + idx * 0.176,
+            0.729,
             "●  " + name if not idx else "■  " + name,
-            10,
+            12,
             c,
             True,
         )
@@ -276,7 +238,7 @@ def main(root):
         ylim=(-0.35, 6.75),
         yticks=positions,
         yticklabels=ticks,
-        xlim=(lo - 0.5, hi + 1.6),
+        xlim=(lo - 0.5, hi + 2.25),
     )
     bx.axvline(0, lw=1.3, color="#738798")
     bx.axhline(3.2, color=GRID, lw=0.85)
@@ -284,22 +246,10 @@ def main(root):
         bx.get_yticklabels(), list(STYLE)[:1] * 3 + list(STYLE)[1:] * 3, strict=True
     ):
         tick.set_color(STYLE[kind][1])
-    bx.set_xlabel("Change in match rate (percentage points)", labelpad=10)
-    label(
-        0.039,
-        0.076,
-        "The lower time wins each tie in A (96 and 97 for linear variance, 85 and 87 for cosine). Panel B uses eight new noise batches.",
-        9.5,
-        MUTED,
+    bx.set_xlabel("Change in match rate (pp)", labelpad=10)
+    f.savefig(
+        root / "sweep.png", facecolor="white", bbox_inches="tight", pad_inches=0.07
     )
-    label(
-        0.039,
-        0.038,
-        "Paired 95% bootstrap intervals describe sampling noise with fixed model weights, classifier and guidance scale 1.5.",
-        9.5,
-        MUTED,
-    )
-    f.savefig(root / "sweep.png", facecolor="white")
     plt.close(f)
     examples(root, meta)
 

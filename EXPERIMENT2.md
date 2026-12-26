@@ -1,4 +1,4 @@
-# Which time matters most in five-step DDIM?
+# Exact contributions of the four interior timesteps
 
 Moving the first interior time from 80 to 90 recovered 98 of the 106 net class matches gained by switching the full grid on the linear variance checkpoint. This result uses the four additional noise batches from [Experiment 1](EXPERIMENT1.md), with 2,560 outputs per grid. The original report batch is separate.
 
@@ -13,7 +13,7 @@ Each grid has six boundary times for five DDIM updates. Starting from equal vari
 | Linear variance | 100, 80, 60, 40, 20, 0 | 100, 90, 65, 35, 10, 0 |
 | Cosine | 100, 70, 56, 44, 30, 0 | 100, 80, 60, 40, 20, 0 |
 
-The mask is the sum of the selected switch values 1, 2, 4 and 8 in reverse sampling order. Mask 1 changes only the first interior time, mask 14 changes the other three, and mask 15 changes all four. The first model call remains at time 100. Moving its destination from 80 to 90 shortens the first jump and changes the next transition as well. The experiment cannot isolate the internal cause of the effect.
+The mask is the sum of the selected switch values 1, 2, 4 and 8 in reverse sampling order. Mask 1 changes only the first interior time, mask 14 changes the other three, and mask 15 changes all four. The first model call remains at time 100. Moving its destination from 80 to 90 shortens the first jump and changes the next transition as well.
 
 All grids share the mirror-disjoint training split, model weights (training seed 201), CFG weight 1.5, classifier (seed 31415) and initial noise. Each seed supplies 128 draws reused across five target classes. The four additional batches use seeds 20100 through 20103. They are the same batches used in Experiment 1. Both endpoint grids reproduce all 12,800 prior predictions. The total of 102,400 evaluations includes those repeated endpoints.
 
@@ -42,9 +42,9 @@ For each of the 24 possible switch orders, start at mask 0 and add one switch at
 | 4 | 20 → 10 | +0.176 | 30 → 20 | +0.612 |
 | Total | | +4.141 | | +4.609 |
 
-The first interior time ranked first in every noise batch for both models. Its contribution on the linear variance checkpoint averaged 3.945 percentage points across orders, about 95.3% of the total gain. The 92.5% figure for the isolated switch answers a different question, how much of the gain can be recovered by changing just one time from the baseline.
+The first interior time ranked first in every noise batch for both models. Its contribution on the linear variance checkpoint averaged 3.945 percentage points across orders, about 95.3% of the total gain. Changing the first time alone recovered 92.5% of the gain from the baseline.
 
-Of the 98 net matches gained by that isolated change, 83 came from spells/items and 15 from non-heroes. Excluding spells/items, the gain was 15 out of 2,048 (+0.73 percentage points). The CNN missed 21 of 102 real held-out spells/items and correctly classified all other held-out sprites. Interpret the result as classifier agreement. Human visual quality, robustness to retraining, and the best possible grid remain open questions. All statements are conditional on this pair of weights and these candidate times.
+Of the 98 net matches gained by that isolated change, 83 came from spells/items and 15 from non-heroes. Excluding spells/items, the gain was 15 out of 2,048 (+0.73 percentage points). The CNN missed 21 of 102 real held-out spells/items and correctly classified all other held-out sprites. The [first-time sweep](FIRST_TIME.md) tests 39 possible values. The [replication](REPLICATION.md) checks four more training pairs and the [attribution analysis](ATTRIBUTION.md) compares all eight settings of the other times on each model.
 
 ## Files and reproduction
 

@@ -2,7 +2,11 @@
 
 复旦大学 Diffusion GenAI 个人 Demo。用 16 × 16 RGB 精灵图训练条件扩散模型，比较余弦和线性累积噪声方差、DDPM 与 DDIM、无分类器引导（CFG）和混合类别。项目使用 Python、PyTorch 和 CPU。[八页英文报告](Sprite-Diffusion.pdf)包含基础 Demo 和全部主要实验。
 
-**五步 DDIM 下，余弦模型的领先有多少来自采样时间的选择？** 四组新训练中，按相同时间步采样时，两种模型的 CNN 目标类别命中率平均相差 3.56 个百分点。切换到等噪声角度时，平均绝对差缩小到 0.12 个百分点。对每个模型逐一测试 16 种采样路径后，首个内部节点的贡献最大。两种分类器都支持差距缩小，缩小的幅度随分类器而变。实验只涉及这一份数据划分和给定的模型与采样设置。
+**五步 DDIM 中，首个内部时间点对类别命中率的贡献最大。** 在 10 个精灵图模型上，我逐一测试了等噪声方差和等噪声角度两种网格的 16 种组合。对其中 8 个复核模型，固定其余三处、只把第一处切换到等角度网格，64 次对比的 CNN 命中率都提高了 2.54–3.95 个百分点。改动其他任一处时，变化幅度最大为 0.55 个百分点。
+
+**对齐噪声角度后，两种训练调度的平均绝对差从 3.56 降到 0.12 个百分点。** 在四组复核训练中，线性方差模型的平均命中率从 90.21% 升到 93.82%，余弦模型保持在 93.78%。
+
+**数字和服饰的结果揭示了指标之间的差异。** MNIST 和 Fashion-MNIST 各训练了一对新模型，第一处时间点对命中率的贡献绝对值仍然最大。将它切换到等角度网格后，32 次对照中有 30 次命中率下降、2 次持平，而 32 次的类内像素差异都增大了，生成分布也更接近真实样本。
 
 各实验的原始记录、结果和复现命令如下。
 
@@ -11,6 +15,7 @@
 - [实验二补充 · 逐一测试首个节点的 39 个位置，并用新噪声复核](FIRST_TIME.md)
 - [实验三、四 · 五组训练种子与不同采样步数的复核](REPLICATION.md)，附[实验方案](ROBUST_DESIGN.md)
 - [评估复核 · 核岭分类器、像素分布、训练图比对及可选盲评](QUALITY.md)，附[预先确定的复核方案](QUALITY_DESIGN.md)
+- [逐点对照与跨数据集复核 · 64 次对比、MNIST 和 Fashion-MNIST](ATTRIBUTION.md)，附[复核方案](TRANSFER_DESIGN.md)
 
 ## 数据划分与核验
 
@@ -28,7 +33,7 @@
 | 水平翻转后完全相同 | 216 | 0 |
 | 前景掩膜任一朝向相同 | 236 | 0 |
 
-[划分记录](results/split.json)包含每类计数及训练和留出数据的摘要。掩膜是对非白色区域的近似，不能保证所有相似角色都属于同一组。留出图中也有镜像对，258 张图不等同于 258 个独立角色。
+[划分记录](results/split.json)包含每类计数及训练和留出数据的摘要。掩膜近似表示非白色区域。按原图和镜像合并统计，258 张留出图共含 131 种 RGB 图案、90 种前景掩膜。
 
 ## 快速运行
 
@@ -42,14 +47,15 @@ python sample.py --model results/model.pt --method ddpm --seed 2026 --out ddpm.p
 python sample.py --model results/model.pt --context 0.5 0 0 0 0.5 --out mixed.png
 ```
 
-条件顺序为英雄、非英雄、食物、法术或道具、侧身角色。五维向量可混合，权重不等同于输出类别概率。默认输出五类，每列初噪相同。DDPM 固定使用完整的 100 个反向步骤。
+条件顺序为英雄、非英雄、食物、法术或道具、侧身角色。五维向量可混合，权重不等同于输出类别概率。精灵图模型默认输出五类，数字和服饰模型输出十类，每列初噪相同。DDPM 固定使用完整的 100 个反向步骤。
 
 ### 复现五步比较
 
-下面两条命令使用同一个线性方差模型、同一批初始噪声和相同的引导权重。输出图的每个位置都能配对比较。采样程序会打印实际走过的时间步。DDIM 的 `--spacing` 可选 `time`、`angle`、`variance`。
+下面三次采样固定线性方差模型、初始噪声和引导权重。第二次只把首个内部时间点从 80 改到 90，第三次把四个时间点全部换成等角度网格。输出图的每个位置都能配对比较。采样程序会打印实际走过的时间步。DDIM 的 `--spacing` 可选 `time`、`angle`、`variance`。
 
 ```bash
 python sample.py --model results/robust/models/202/linear-variance/model.pt --steps 5 --seed 920100 --spacing time --out time.png
+python sample.py --model results/robust/models/202/linear-variance/model.pt --grid 100 90 60 40 20 0 --seed 920100 --out first.png
 python sample.py --model results/robust/models/202/linear-variance/model.pt --steps 5 --seed 920100 --spacing angle --out angle.png
 ```
 
@@ -60,6 +66,7 @@ python analyze_robust.py
 python check_robust.py
 python analyze_quality.py
 python check_quality.py
+python analyze_attribution.py
 ```
 
 ## 复核划分与重新训练

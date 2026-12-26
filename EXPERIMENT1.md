@@ -1,6 +1,6 @@
 # Five-step DDIM grid comparison
 
-How much of the apparent difference between two noise schedules survives when the sampler traverses comparable noise levels? This experiment uses the two frozen, mirror-disjoint checkpoints from the individual sprite project. It leaves the report and its original sampling results intact.
+I compared two trained sprite models at matched noise levels. Both use the same mirror-disjoint split and the same initial noise for each request.
 
 ![Fixed-weight comparison and samples](results/grid/comparison.png)
 
@@ -31,7 +31,7 @@ The original batch (seed 2026) is separate from the four additional batches belo
 | 20103 | 570 → 600 | +4.69 | 570 → 598 | +4.38 |
 | Total, out of 2,560 | 2,289 → 2,407 | +4.61 | 2,278 → 2,384 | +4.14 |
 
-On these additional draws, spells/items accounted for 84 of the 118 net gains for cosine and 81 of 106 for linear variance. Outside that class, gains were 34/2,048 and 25/2,048 respectively. All 21 classifier errors on 258 real held-out images occurred in spells/items. The observed gains concern classifier agreement, with no human quality ratings. The four new batches measure sensitivity to initial noise for one fixed pair of checkpoints. Generalization to other training seeds remains open.
+On these additional draws, spells/items accounted for 84 of the 118 net gains for cosine and 81 of 106 for linear variance. Outside that class, gains were 34/2,048 and 25/2,048 respectively. All 21 classifier errors on 258 real held-out images occurred in spells/items. The four new batches measure sensitivity to initial noise for one fixed pair of checkpoints. [Four further training pairs](REPLICATION.md) test the same comparison across seeds.
 
 ## Reproduction
 

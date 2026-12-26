@@ -16,11 +16,11 @@ All figures below use fresh draws, including for seed 201. Each cell in the firs
 | New 202–205 | 3.56 ± 0.44 | 0.12 ± 0.08 | 0.48 ± 0.51 | +1.49 ± 0.62 | +3.94 ± 0.78 |
 | All five | 3.70 ± 0.48 | 0.15 ± 0.10 | 0.46 ± 0.44 | +1.43 ± 0.55 | +4.24 ± 0.96 |
 
-Under uniform time the cosine model led in all five pairs. Under common angle spacing, the four new pairs split two wins each, with absolute differences of 2–6 matches out of 2,560. Common variance spacing also narrowed the gap every time. Overlap in class match rates alone cannot establish distributional equivalence.
+Under uniform time the cosine model led in all five pairs. Under common angle spacing, the four new pairs split two wins each, with absolute differences of 2–6 matches out of 2,560. Common variance spacing also narrowed the gap every time.
 
-The first switch had the largest Shapley contribution in all ten models. Among the new checkpoints, it contributed 3.37 ± 0.49 pp of a total 3.44 pp for cosine and 3.26 ± 0.35 pp of 3.60 pp for linear variance. These are means over the same 16 grids and 24 switch orders as [Experiment 2](EXPERIMENT2.md). The statement is conditional on those candidate grids.
+The first switch had the largest Shapley contribution in all ten models. Among the new checkpoints, it contributed 3.37 ± 0.49 pp of a total 3.44 pp for cosine and 3.26 ± 0.35 pp of 3.60 pp for linear variance. These are means over the same 16 grids and 24 switch orders as [Experiment 2](EXPERIMENT2.md).
 
-On 100 → t → 60 → 40 → 20 → 0, the linear variance checkpoint at 96 beat 90 and 99 for all four new training seeds. The [earlier selection](FIRST_TIME.md) was frozen. For cosine, 85 and 90 each led twice, while 85 led 99 by 8.22 ± 0.94 pp on average. This supports a penalty for moving too close to the endpoint in these comparisons. It leaves the exact best time unresolved.
+On 100 → t → 60 → 40 → 20 → 0, the linear variance checkpoint at 96 beat 90 and 99 for all four new training seeds. The [earlier selection](FIRST_TIME.md) was frozen. For cosine, 85 and 90 each led twice, while 85 led 99 by 8.22 ± 0.94 pp on average. The one-index opening step at 99 consistently reduced agreement relative to the selected times.
 
 ## Experiment 4. Dependence on the step budget
 
@@ -42,11 +42,11 @@ At 50 steps, rounding the ideal linear variance model's angle grid creates six r
 
 Each group shows the same first three noise draws under a different budget. Teal underlines indicate a classifier match and orange underlines indicate a miss. These examples illustrate the predictions without filtering by score.
 
-## Limits of the claim
+## Class effects and evaluation
 
-Spells/items accounted for 127 of 153 net matches gained by moving 90 to 96 on the four new linear variance models. Other requests gained 26 matches across 8,192 evaluations (+0.32 pp). The CNN made all 21 of its real held-out errors on spells/items. The study measures agreement with that CNN. It cannot determine human preference, and the near-ceiling scores at larger budgets leave less room to detect differences. The four new training pairs share a split, a noise panel and an evaluation CNN.
+Spells/items accounted for 127 of 153 net matches gained by moving 90 to 96 on the four new linear variance models. Other requests gained 26 matches across 8,192 evaluations (+0.32 pp). The CNN made all 21 of its real held-out errors on spells/items. The four training pairs share a split, a noise panel and a CNN. [A second evaluation](QUALITY.md) compares these results with kernel ridge and pixel distances.
 
-## How to read the results
+## Reading the results
 
 The [plan](ROBUST_DESIGN.md) fixed the seeds, contrasts and endpoints before scoring. The [protocol](results/robust/protocol.json) records the exact grids, the training split and evaluation fingerprints. Time spacing repeats one of the two noise grids for each model. The five-step study and the budget study also share cells. Each distinct path has one archive entry with aliases.
 

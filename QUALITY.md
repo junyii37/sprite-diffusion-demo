@@ -1,10 +1,10 @@
-# How much depends on the evaluator?
+# Evaluator sensitivity and pixel comparisons
 
-The [individual report](Sprite-Diffusion.pdf) presents the comparison on page 8. The [evaluation plan](QUALITY_DESIGN.md) was fixed after the original CNN study and before scoring with the kernel classifier. This follow-up uses the four new training pairs, seeds 202–205, on the same mirror-disjoint split. The selection run with seed 201 is excluded.
+The [individual report](Sprite-Diffusion.pdf) presents the comparison on page 7. The [evaluation plan](QUALITY_DESIGN.md) was fixed after the original CNN study and before scoring with the kernel classifier. This follow-up uses the four new training pairs, seeds 202–205, on the same mirror-disjoint split. The selection run with seed 201 is excluded.
 
 ## Five-step findings
 
-When both training schedules use the same noise spacing rule, the absolute gap in class agreement shrinks in **all four training pairs** under both classifiers. With angle spacing the CNN favored each training schedule twice. The kernel classifier still favored cosine in every pair, by 0.20 to 1.21 percentage points (pp). The evidence supports a smaller gap. It leaves equivalence unresolved.
+When both training schedules use the same noise spacing rule, the absolute gap in class agreement shrinks in **all four training pairs** under both classifiers. With angle spacing the CNN favored each training schedule twice. The kernel classifier still favored cosine in every pair, by 0.20 to 1.21 percentage points (pp).
 
 | Quantity in pp, mean ± sample SD over four training pairs | CNN | Gaussian kernel ridge |
 |---|---:|---:|
@@ -20,7 +20,7 @@ When both training schedules use the same noise spacing rule, the absolute gap i
 
 The first node ranked highest among the four Shapley contributions for both evaluators on each of the eight checkpoints. Contributions compare the two sets of candidate times in Table 4 of the report. The final four rows use a different intervention, fixing the last four times at 60, 40, 20 and 0. For linear variance both classifiers favored 96 over 90 and 99 in every pair. For cosine, the relative ranking of 85 and 90 changed across seeds.
 
-## Where the classifiers disagree
+## Differences between the classifiers
 
 Each model reuses four noise batches (920100–920103) with 128 draws and five target classes per draw. The four training pairs share the noise panel and data split. Each model has 26 or 27 distinct paths after removing aliases. Across the 212 combinations of checkpoint and path, replaying 542,720 requests reproduced every original CNN label and all batch-level spreads within 0.000001. The requests share noise and model weights. The four training pairs are the units for variation across training runs.
 
@@ -31,7 +31,7 @@ I fit a second classifier using a Gaussian kernel on RGB values in [0,1]. The [s
 | CNN | 237 | 91.86% | 95.88% | 81/102 |
 | Kernel ridge | 230 | 89.15% | 94.49% | 76/102 |
 
-The CNN labeled 20 spells/items as side-facing and one as a non-hero. Kernel ridge labeled 20 as non-heroes and six as food. It also classified two non-heroes as food. On the five-step linear variance model with angle spacing, the two classifiers disagreed on 4.60% of generated images. The second classifier tests the choice of evaluator. It shares the first classifier's data and provides no human labels.
+The CNN labeled 20 spells/items as side-facing and one as a non-hero. Kernel ridge labeled 20 as non-heroes and six as food. It also classified two non-heroes as food. On the five-step linear variance model with angle spacing, the two classifiers disagreed on 4.60% of generated images. Both classifiers learned from the same training images.
 
 On the fixed tail, moving 90 to 96 added 153 net CNN matches across 10,240 requests. Spells/items accounted for 127 of those. With kernel ridge they accounted for 120 of 121 net matches. The remaining 8,192 requests gained 26 and one match respectively. Those classes already had high scores, which limits the available gain.
 
@@ -58,7 +58,7 @@ Spread averages RMS differences across distinct draws of the same requested clas
 | Linear variance, first 90 with fixed tail | 0.3020 | 0.0434 | 0.2014 |
 | Linear variance, first 96 with fixed tail | 0.3074 | 0.0423 | 0.1986 |
 
-At five steps, changing from the variance grid to the angle grid raised spread and reduced energy on all eight checkpoints. Moving 90 to 96 on the fixed tail did the same on all four linear variance models, while reducing nearest distance. No generated image matched any training image or mirror exactly after rounding to 8-bit RGB. This check can miss near copies. Pixel statistics cannot establish perceptual quality.
+At five steps, changing from the variance grid to the angle grid raised spread and reduced energy on all eight checkpoints. Moving 90 to 96 on the fixed tail did the same on all four linear variance models, while reducing nearest distance. No generated image matched any training image or mirror exactly after rounding to 8-bit RGB. The nearest-neighbor column measures the distance to the closest training example.
 
 ## Reproduction
 

@@ -83,7 +83,7 @@ def overview(root):
     fig.text(
         0.045,
         0.91,
-        "Does the DDIM grid matter after retraining?",
+        "DDIM grid effects across training seeds",
         fontsize=17,
         weight="bold",
     )
