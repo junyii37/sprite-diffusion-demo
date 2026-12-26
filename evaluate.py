@@ -1,6 +1,7 @@
 """Reproduce the sampler and guidance sweeps. All metrics use raw model outputs."""
 
 import argparse
+import hashlib
 import json
 import resource
 import statistics
@@ -11,7 +12,7 @@ from pathlib import Path
 import torch
 from torch import nn
 
-from diffusion import CLASSES, dataset
+from diffusion import CLASSES, dataset, split_fingerprint
 from sample import generate, grid_png, load
 
 
@@ -82,8 +83,11 @@ def stats(clf, groups, train):
 
 
 @torch.inference_mode()
-def experiment(root, model, clf, x, vx, vy, n, started):
+def experiment(root, model, clf, x, y, vx, vy, n, started):
     out = {
+        "split": "mirror",
+        "train_sha256": split_fingerprint(x, y),
+        "model_sha256": hashlib.sha256((root / "model.pt").read_bytes()).hexdigest(),
         "classes": CLASSES,
         "seed": 2026,
         "n": n,
@@ -172,7 +176,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--data", default="data")
     p.add_argument("--run", default="results")
-    p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--threads", type=int, default=1)
     p.add_argument("--n", type=int, default=128)
     opts = p.parse_args()
     if opts.n < 32:
@@ -181,6 +185,16 @@ if __name__ == "__main__":
     torch.set_num_threads(opts.threads)
     (x, y), (vx, vy) = dataset(opts.data)
     root = Path(opts.run)
+    record = json.loads((root / "train.json").read_text())
+    model_sha = hashlib.sha256((root / "model.pt").read_bytes()).hexdigest()
+    if (
+        record["settings"].get("split") != "mirror"
+        or record["settings"].get("train_sha256") != split_fingerprint(x, y)
+        or record.get("model_sha256") != model_sha
+    ):
+        p.error(
+            "Checkpoint or training split mismatch. Retrain on the mirror-disjoint split."
+        )
     clf = fit_probe(x, y)
     net = load(root / "model.pt")
-    experiment(root, net, clf, x, vx, vy, opts.n, started)
+    experiment(root, net, clf, x, y, vx, vy, opts.n, started)

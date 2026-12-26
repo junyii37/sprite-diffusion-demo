@@ -6,7 +6,7 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 # Downloaded data and local experiments
-/data/
+/data
 /speed/
 /rerun/
 /run/
@@ -24,7 +24,5 @@ __pycache__/
 *.fls
 *.fdb_latexmk
 
-# Generated offline demo and additional trained checkpoint
-/Sprite-Demo.html
 !/results/linear-variance/model.pt
 private-author.tex

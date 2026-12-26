@@ -2,6 +2,7 @@
 
 import argparse
 import copy
+import hashlib
 import json
 import math
 import os
@@ -13,7 +14,7 @@ from pathlib import Path
 
 import torch
 
-from diffusion import SCHEDULES, SpriteNet, T, dataset, loss
+from diffusion import SCHEDULES, SpriteNet, T, dataset, loss, split_fingerprint
 
 
 def main():
@@ -22,8 +23,8 @@ def main():
     p.add_argument("--out", default="run")
     p.add_argument("--steps", type=int, default=12000)
     p.add_argument("--batch", type=int, default=48)
-    p.add_argument("--threads", type=int, default=4)
-    p.add_argument("--seed", type=int, default=37)
+    p.add_argument("--threads", type=int, default=1)
+    p.add_argument("--seed", type=int, default=201)
     p.add_argument("--device", default="cpu")
     p.add_argument("--schedule", choices=SCHEDULES, default="cosine")
     args = p.parse_args()
@@ -36,6 +37,7 @@ def main():
     if (root / "model.pt").exists():
         raise SystemExit("Pick a fresh output directory with --out.")
     (x, y), (vx, vy) = dataset(args.data)
+    training_id = split_fingerprint(x, y)
     device = args.device
     x, y, vx, vy = (q.to(device) for q in (x, y, vx, vy))
     model = SpriteNet().to(device)
@@ -46,6 +48,8 @@ def main():
     ve = torch.randn(vx.shape, generator=g).to(device)
     settings = {
         "schedule": args.schedule,
+        "split": "mirror",
+        "train_sha256": training_id,
         "steps": args.steps,
         "batch": args.batch,
         "threads": args.threads,
@@ -105,14 +109,18 @@ def main():
             }
             print(row, flush=True)
             log.append(row)
-            (root / "train.json").write_text(
-                json.dumps({"settings": settings, "history": log}, indent=2)
-            )
             torch.save(
                 {"model": ema.state_dict(), "schedule": args.schedule, "step": j},
                 root / "weights.tmp",
             )
             os.replace(root / "weights.tmp", root / "model.pt")
+            sha = hashlib.sha256((root / "model.pt").read_bytes()).hexdigest()
+            (root / "train.json").write_text(
+                json.dumps(
+                    {"settings": settings, "history": log, "model_sha256": sha},
+                    indent=2,
+                )
+            )
 
 
 if __name__ == "__main__":

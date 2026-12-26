@@ -1,73 +1,59 @@
-# Sprite Diffusion · 像素精灵的条件扩散生成
+# 像素精灵的条件扩散生成
 
-复旦大学 Diffusion GenAI 个人实验。在 16 × 16 RGB 图像上从头训练两组条件扩散模型，比较训练噪声调度、DDPM 和 DDIM 采样、无分类器引导（CFG）与混合类别。每个模型有 357,884 个参数，推理只需 CPU。
+复旦大学 Diffusion GenAI 个人 Demo。用 16 × 16 RGB 精灵图训练条件扩散模型，比较余弦和线性累积噪声方差、DDPM 与 DDIM、无分类器引导（CFG）和混合类别。项目使用 Python、PyTorch 和 CPU。技术报告见 [Sprite-Diffusion.pdf](Sprite-Diffusion.pdf)。
 
-[六页中文报告](Sprite-Diffusion.pdf) · [采样器](results/samplers.png) · [引导强度](results/guidance.png) · [条件混合](results/mixture.png) · [线性方差组](results/linear-variance/classes.png)
+## 数据划分与核验
 
-![按英雄、非英雄、食物、法术或道具、侧身角色排列的五行精灵图](results/classes.png)
+[课程数据](https://github.com/Ryota-Kawamura/How-Diffusion-Models-Work/tree/c8c795484de1715778375747a018b4032c5de0ba)有 89,400 条记录，同一个 1,788 条的块重复了 50 次。每块后 894 张是前半的水平镜像。按 RGB 去重得到 1,722 张图，合并镜像后有 891 组。原来的分层随机划分允许同一图的不同朝向跨集，而评估分类器训练时会执行随机水平翻转。
 
-图中每列固定初始噪声。从上至下依次为 hero、non-hero、food、spell、side-facing。使用余弦模型、DDIM 20 步、CFG 1.5，PyTorch 种子 2026。
+`diffusion.dataset` 统一执行以下步骤，扩散模型和评估器使用完全相同的划分。
 
-## 交互演示
+1. 校验文件的 SHA-256，按 RGB 去重，检查标签一致性。
+2. 在 8 位 RGB 中将三个通道最小值低于 240 的像素标为前景。将掩膜和水平翻转掩膜分别打包，取字节序较小者为组键，保留每张训练图原有的颜色和朝向。
+3. 在每类中用种子 37 抽取约 15% 的整组，直到留出图像张数也与原始类别配额一致。训练集共 1,464 张、506 组，留出集共 258 张、90 组。组大小不一，单张图的入选概率可能不同。
 
-若解压包中已有 `Sprite-Demo.html`，直接用现代浏览器打开即可。页面内嵌两组权重，完全离线运行，无需 Python。源码仓库按下节安装依赖后，运行 `python build_demo.py` 即可生成相同的单文件页面。
+| 258 张留出图中有训练集匹配的张数 | 仅 RGB 去重后分层 | 镜像分组后 |
+|---|---:|---:|
+| 原图完全相同 | 0 | 0 |
+| 水平翻转后完全相同 | 216 | 0 |
+| 前景掩膜任一朝向相同 | 236 | 0 |
 
-- 保持种子不变，依次切换五个类别并点击「生成精灵」。将 CFG 设为 0，观察同一噪声下切换标签是否仍有效。
-- 切换「英雄与侧身角色混合」，调整侧身权重。也可切换训练噪声调度或采样算法，DDPM 使用完整 100 步。
-- 点击任意去噪时间步可放大查看。「保存 PNG」导出当前所选的 16 × 16 图像。
+[划分记录](results/split.json)包含每类计数及训练和留出数据的摘要。掩膜是对非白色区域的近似，不能保证所有相似角色都属于同一组。留出图中也有镜像对，258 张图不等同于 258 个独立角色。
 
-浏览器用 JavaScript 直接执行网络计算。浏览器和 PyTorch 的伪随机数发生器不同，跨端使用同一整数种子会得到不同的初始噪声。复现报告请使用 Python。可选的 `python checks.py --web` 需要 Node.js 18+，会把同一份初始噪声分别交给两端的 DDIM，检查输出误差。
+## 快速运行
 
-## 安装与采样
-
-在项目根目录运行。云端实测为 Linux、Python 3.12、PyTorch 2.7.1+cpu。可在独立虚拟环境中安装。macOS 跳过第一条安装命令。
+在项目目录执行。使用 Python 3.12 和 PyTorch 2.7.1 CPU 版测试。首次安装需要网络。安装好依赖后，下列模型检查和采样都可以离线执行。
 
 ```bash
-python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
 python checks.py
-python sample.py --out samples.png
-python sample.py --method ddpm --out ddpm.png
-python sample.py --model results/linear-variance/model.pt --steps 20 --out linear.png
-python sample.py --context 0.5 0 0 0 0.5 --cfg 1.5 --out blend.png
-python build_demo.py
+python sample.py --model results/model.pt --method ddim --steps 20 --cfg 1.5 --seed 2026 --columns 8 --out samples.png
+python sample.py --model results/model.pt --method ddpm --seed 2026 --out ddpm.png
+python sample.py --model results/model.pt --context 0.5 0 0 0 0.5 --out mixed.png
 ```
 
-安装后，检查、采样和导出页面均可离线执行。`--context` 依次接受上图的五个类别权重。留空会生成五行。加载权重时自动读取训练调度，初版纯 state dict 默认为余弦调度。
+条件顺序为英雄、非英雄、食物、法术或道具、侧身角色。五维向量可混合，权重不等同于输出类别概率。默认输出五类，每列初噪相同。DDPM 固定使用完整的 100 个反向步骤。
 
-## 复现训练和评测
+## 复核划分与重新训练
+
+首次调用数据集时自动将两份 NPY 文件下载到 `data/`，也可将相同版本的原始文件预先放在该目录。源地址和文件摘要见 [diffusion.py](diffusion.py)。
 
 ```bash
-python train.py --schedule cosine --out rerun/cosine --steps 12000 --batch 48 --threads 2 --seed 37
-python train.py --schedule linear-variance --out rerun/linear-variance --steps 12000 --batch 48 --threads 2 --seed 37
-python evaluate.py --run rerun/cosine --threads 4 --n 128
-python evaluate.py --run rerun/linear-variance --threads 4 --n 128
-python build_demo.py --cosine rerun/cosine/model.pt --linear rerun/linear-variance/model.pt --out rerun/demo.html
+python audit_split.py
+python checks.py --data data
+
+python train.py --schedule cosine --out run/cosine
+python train.py --schedule linear-variance --out run/linear-variance
+python evaluate.py --run run/cosine
+python evaluate.py --run run/linear-variance
 ```
 
-首次训练或评测会从 [课程参考仓库的固定版本](https://github.com/Ryota-Kawamura/How-Diffusion-Models-Work/tree/c8c795484de1715778375747a018b4032c5de0ba) 下载两份数据，约 69 MiB。若训练机器不能访问 raw.githubusercontent.com，可在联网时运行 `python -c "from diffusion import dataset; dataset('data')"`，或将原始 `sprites_1788_16x16.npy` 和 `sprite_labels_nc_1788_16x16.npy` 放入 `data/`。文件在加载前校验 SHA-256，未随项目分发。
+两种调度各用种子 201 训练一次。默认更新 12,000 步，每批 48 张，单线程 CPU，保存最后一步 EMA 参数。训练和评测的默认路径都使用镜像分组。请为新训练指定空目录。评测会比对训练数据和模型摘要，拒绝混用旧划分的权重。训练日志中的时间包含任务暂停，不能据此比较训练速度。
 
-89,400 条记录按完整像素去重后只剩 1,722 张。分层划分得到 1,464 张训练图、258 张留出图。训练按类均衡抽样，两组分别令累积噪声方差为 sin²(πt/200) 和 t/100，均以纯噪声结束。线性组的单步 β 并非线性。训练会拒绝覆盖已有权重。评测会更新指定目录下的图片和 JSON，建议在独立目录运行。
+评估分类器从训练图重新拟合，种子 31415。生成时五类复用同一批 128 份初噪，种子 2026。采样计时为 32 张一批预热一次、重复五次的中位数，耗时随硬件和负载变化。报告比较的是单次训练结果，命中率衡量分类器能否辨认目标类别。
 
-## 云端实验结果
+- [余弦模型](results/model.pt)及其[实验数据](results/evaluation.json)
+- [线性累积方差模型](results/linear-variance/model.pt)及其[实验数据](results/linear-variance/evaluation.json)
+- [技术报告源文件](Sprite-Diffusion.tex)，使用 XeLaTeX 编译，需 Noto CJK 或源文件所列替代字体。
 
-两组训练并行执行，各用 2 个 CPU 线程，分别用时 328.6、338.4 秒。下表固定 CFG 1.5，每类 128 张，独立分类器仅在训练集拟合，真实留出集宏平均召回率为 99.8%。命中率只衡量类别一致性。类内距离为同类不同图片间的像素均方根差，在 [0, 1] 上计算并对类别等权平均。
-
-| 训练调度 | 采样器 | 步数 | 命中数 / 640 | 命中率 | 类内距离 | 毫秒 / 批 |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 余弦 | DDPM | 100 | 632 | 98.8% | 0.362 | 468.7 |
-| 余弦 | DDIM | 100 | 625 | 97.7% | 0.359 | 510.3 |
-| 余弦 | DDIM | 20 | 627 | 98.0% | 0.346 | 81.6 |
-| 余弦 | DDIM | 10 | 625 | 97.7% | 0.331 | 72.5 |
-| 余弦 | DDIM | 5 | 612 | 95.6% | 0.300 | 54.6 |
-| 线性累积方差 | DDIM | 20 | 617 | 96.4% | 0.335 | 82.1 |
-
-计时使用 4 个 CPU 线程，每批 32 张，预热一次、计时五次取中位数。云端耗时存在波动。固定余弦模型与 DDIM 20 步，CFG 从 1 提高到 3，命中数从 588 升至 637，其中 32 次新增命中来自法术或道具类。五个 CFG 设置的 3,200 张图中没有逐像素复现训练图的样本，这不能排除局部记忆。
-
-## 文件说明
-
-- [课程第 6 讲第 46–47 页](https://github.com/fudan-generative-vision/diffusion-genAI-course/blob/main/slides/L6-Machine-Learning-Frameworks-and-Tools.pdf)给出任务范围。`diffusion.py` 实现数据划分、网络、两种调度及损失，`train.py` 保存 EMA 权重和训练曲线。
-- `sample.py` 实现采样器和条件控制。`evaluate.py` 拟合分类器并导出每类计数、距离、重复样本数、混合标签预测分布、逐次耗时及 PNG 对比图。
-- `results/` 保存余弦模型的[训练日志](results/train.json)和[评测记录](results/evaluation.json)。`results/linear-variance/` 保存线性组的[训练日志](results/linear-variance/train.json)和[评测记录](results/linear-variance/evaluation.json)。具体浮点结果与硬件、库版本和线程数有关。
-- `web/` 是演示源文件。请打开 `build_demo.py` 生成的 HTML，模板本身不含模型数据。
-- `Sprite-Diffusion.tex` 记录本次实验。用 XeLaTeX 编译两次，需要 pgfplots 和 Noto CJK、macOS 中文字体或 Fandol。重跑实验不会自动替换文中的数值。
+代码、实验复核与报告整理使用了 OpenAI Codex 辅助。

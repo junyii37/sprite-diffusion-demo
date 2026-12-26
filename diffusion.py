@@ -20,8 +20,8 @@ T = 100
 SCHEDULES = ("cosine", "linear-variance")
 
 
-def dataset(directory):
-    """Check input, remove identical images before splitting, stratify by class."""
+def _load_unique(directory):
+    """Verify both arrays and keep unique RGB images in lexicographic order."""
     root = Path(directory)
     root.mkdir(exist_ok=True, parents=True)
     arrays = []
@@ -52,21 +52,66 @@ def dataset(directory):
         x[:1788].reshape(1788, -1), axis=0, return_index=True, return_inverse=True
     )
     assert np.array_equal(y[keep[inv.ravel()]], y[:1788])
-    labels = y[keep].argmax(1)
+    return x[keep], y[keep]
+
+
+def mirror_keys(pixels):
+    """A mask and its horizontal reflection share the same group key."""
+    mask = pixels.min(axis=-1) < 240
+    a = np.packbits(mask.reshape(len(mask), -1), axis=1)
+    b = np.packbits(mask[:, :, ::-1].reshape(len(mask), -1), axis=1)
+    return [min(u.tobytes(), v.tobytes()) for u, v in zip(a, b, strict=True)]
+
+
+def split_indices(x, y):
+    """Place whole groups on one side, preserving the original per-class quotas."""
+    groups = {}
+    labels = y.argmax(1)
+    for i, key in enumerate(mirror_keys(x)):
+        group = groups.setdefault(key, [])
+        if group and labels[group[0]] != labels[i]:
+            raise ValueError("Conflicting labels within a mirror group")
+        group.append(i)
     rng = np.random.default_rng(37)
-    train, test = [], []
-    for k in range(5):
-        ids = rng.permutation(keep[labels == k])
-        n = round(len(ids) * 0.15)
-        train.extend(ids[n:])
-        test.extend(ids[:n])
+    train, heldout = [], []
+    for k in range(len(CLASSES)):
+        members = [g for _, g in sorted(groups.items()) if labels[g[0]] == k]
+        sizes = np.array([len(g) for g in members])
+        target = round(int(sizes.sum()) * 0.15)
+        n_groups = round(len(members) * 0.15)
+        # Sample 15% of groups, subject to the exact per-class image count.
+        for _ in range(100_000):
+            ids = rng.permutation(len(members))[:n_groups]
+            if sizes[ids].sum() == target:
+                break
+        else:
+            raise ValueError(f"No feasible group split found for {CLASSES[k]}")
+        selected = set(ids.tolist())
+        for j, group in enumerate(members):
+            (heldout if j in selected else train).extend(group)
+    return train, heldout
+
+
+def dataset(directory):
+    """Use only the mirror-disjoint split for both training and evaluation."""
+    x, y = _load_unique(directory)
+    train, heldout = split_indices(x, y)
+    keys = mirror_keys(x)
+    if {keys[i] for i in train}.intersection(keys[j] for j in heldout):
+        raise ValueError("Foreground mask or its reflection crosses partitions")
 
     def unpack(indices):
         return torch.tensor(x[indices], dtype=torch.float32) / 127.5 - 1, torch.tensor(
             y[indices], dtype=torch.float32
         )
 
-    return unpack(train), unpack(test)
+    return unpack(train), unpack(heldout)
+
+
+def split_fingerprint(x, y):
+    """Hash the ordered RGB bytes and labels, independently of torch serialization."""
+    rgb = ((x + 1) * 127.5).round().byte().cpu().numpy()
+    return hashlib.sha256(rgb.tobytes() + y.byte().cpu().numpy().tobytes()).hexdigest()
 
 
 def fold(x):

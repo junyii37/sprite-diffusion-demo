@@ -1,0 +1,51 @@
+{
+  "classes": [
+    "hero",
+    "non-hero",
+    "food",
+    "spell",
+    "side-facing"
+  ],
+  "split": "mirror",
+  "seed": 37,
+  "mask": "uint8 min(R,G,B) < 240, grouped up to horizontal reflection",
+  "unique_rgb": 1722,
+  "train_sha256": "b3d1519eea1fc08263822fd29c247b20475ea63354c48367905ba67f05e16f0e",
+  "unique_rgb_modulo_flip": 891,
+  "train": {
+    "images": 1464,
+    "images_per_class": [
+      102,
+      546,
+      102,
+      578,
+      136
+    ],
+    "groups": 506,
+    "rgb_sha256": "c68c0cd82871adfc68877326d536023f2a33f5e8827e0a2a2c611c2cab87219d",
+    "one_hot_sha256": "424d18d3d2adbce270196b833ede4e7a67c33c2246ef6e6c29069f5b47a3250b"
+  },
+  "heldout": {
+    "images": 258,
+    "images_per_class": [
+      18,
+      96,
+      18,
+      102,
+      24
+    ],
+    "groups": 90,
+    "rgb_sha256": "723393eddd5d34b14ddfa9f57d908e4c082bfcbe7c27a606513874b56b82b672",
+    "one_hot_sha256": "7917714645e65db463372e0ecf4c71a2cee097024e9ab8375aab4d5c484a739e"
+  },
+  "before": {
+    "rgb": 0,
+    "flipped_rgb": 216,
+    "mask_either_direction": 236
+  },
+  "after": {
+    "rgb": 0,
+    "flipped_rgb": 0,
+    "mask_either_direction": 0
+  }
+}
