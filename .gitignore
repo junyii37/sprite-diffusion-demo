@@ -14,7 +14,7 @@ __pycache__/
 /*.png
 *.npy
 *.pt
-!/results/model.pt
+!/results/baseline/*/model.pt
 # Private submission archives and TeX build files
 *.zip
 *.aux
@@ -24,10 +24,11 @@ __pycache__/
 *.fls
 *.fdb_latexmk
 
-!/results/linear-variance/model.pt
 private-author.tex
 
 # Matched training replicates for the DDIM studies
 !/results/robust/models/*/*/model.pt
 !/results/transfer/*/*/model.pt
 !/results/transfer/*/probe.pt
+
+.ruff_cache/

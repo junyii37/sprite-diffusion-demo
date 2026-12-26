@@ -1,0 +1,119 @@
+% !TEX program = xelatex
+
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=23mm]{geometry}
+\usepackage{iftex,amsmath,amssymb}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Latin Modern Roman}
+  \setsansfont{Latin Modern Sans}
+  \setmonofont{Latin Modern Mono}
+  \usepackage{unicode-math}
+  \setmathfont{latinmodern-math.otf}
+\fi
+\usepackage{booktabs,array,graphicx,microtype,xcolor,hyperref,caption,placeins}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\newcommand{\reportauthor}{junyii37}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,citecolor=teal,
+  pdftitle={Timestep Placement in Few-Step DDIM},pdfauthor={\reportauthor},
+  pdfsubject={Diffusion GenAI, individual project, Fudan University},pdflang={en}}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\setlength{\tabcolsep}{5pt}
+
+\setlength{\floatsep}{7pt}
+\setlength{\textfloatsep}{9pt}
+\setlength{\intextsep}{8pt}
+\captionsetup{skip=4pt}
+\makeatletter
+\let\tableinput\@@input
+\makeatother
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Timestep Placement in Few-Step DDIM}\par
+\vspace{4pt}
+{\large A replication across five pairs of sprite diffusion models}\par
+{\small \reportauthor}\par
+{\small Diffusion GenAI Individual Project \enspace$\cdot$\enspace Fudan University}\par
+\end{center}
+
+\begin{abstract}
+Across four new pairs of sprite models, matching the sampling grid by noise angle reduced the mean absolute gap in five-step DDIM class agreement from 3.56 to 0.12 percentage points. The first interior time contributed most to the grid effect in all ten models. Grid sensitivity fell as the sampling budget grew in each new pair.
+\end{abstract}
+
+\section{Five-step class agreement across training runs}
+The original cosine model led in CNN class agreement at five steps. Equal intervals in training time give different noise levels on the two schedules. We compared the models again at matched noise levels.
+
+\textbf{Paired design.} We used seed 201 for exploration and trained four more pairs (202--205) on the same 1,464 sprites. Each foreground mask and its reflection stayed in the same split. Within each pair, initialization and training draws matched across schedules. We used the final exponential moving average after 12,000 updates. All ten models shared 512 fresh Gaussian noise vectors, each crossed with five classes, for 2,560 outputs per setting. The CNN and guidance scale (1.5) stayed fixed.
+
+\textbf{Schedules and grids.} Write $x_t=\cos(\theta_t)x_0+\sin(\theta_t)\epsilon$ for $u=t/100$. Cosine training uses $\theta_t=\pi u/2$ and linear variance training uses $\sin^2(\theta_t)=u$. Uniform time therefore coincides with uniform angle for cosine and uniform variance for linear variance. For each common grid, we inverted the corresponding noise map and used integer training indices.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Cosine minus linear} & \multicolumn{2}{c}{First node effect} & \multicolumn{2}{c}{Linear at $t=96$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+Seed & Time & Angle & Variance & Cosine & Linear & vs.\ 90 & vs.\ 99 \\
+\midrule
+\tableinput ../results/robust/seeds.tex
+\bottomrule
+\end{tabular*}
+\caption{Paired differences in CNN match rate, in percentage points (pp). The first three columns compare training schedules. The remaining columns hold weights fixed. We report the mean and sample SD across the four new training pairs.}
+\end{table}
+
+Both common grids narrowed the gap in every new pair. The mean absolute gap fell from 3.56 pp at equal times to 0.12 pp at equal angles and 0.48 pp at equal variances. With angle spacing, each schedule led twice by two to six matches out of 2,560.
+
+\subsection{Contributions of the four interior timesteps}
+We switched each interior time independently from variance to angle spacing and scored the same requests on all $2^4$ paths. Averaging each switch's marginal change over all 24 orders gives its Shapley contribution to the change in match rate.
+
+The first node contributed most in all ten models. Its mean contribution was 3.37 of 3.44 pp for cosine ($70\to80$) and 3.26 of 3.60 pp for linear variance ($80\to90$) across the four new training pairs.
+
+We tested the previously selected times on $100\to t\to60\to40\to20\to0$. For linear variance, $t=96$ beat 90 and 99 in all four new pairs. For cosine, 85 and 90 each won twice. Moving $t$ shortens one step while lengthening the next, so the comparison measures their joint effect.
+
+\clearpage
+\section{Grid sensitivity across five sampling budgets}
+
+We measured the absolute difference in CNN match rate between angle and variance grids for each model, then averaged the two differences within each pair. The figures and tables on this page use seeds 202--205.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{../results/robust/budget.png}
+\caption{Means and full ranges over four new training seeds. Panel A retains the sign of the change. Panel B counts requests for which the CNN predicts a different class under the two grids, including cases where both predictions miss.}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Cosine (\%)} & \multicolumn{2}{c}{Linear (\%)} & \multicolumn{2}{c}{Sensitivity (pp)} & \multicolumn{1}{c}{Labels} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Steps & Angle & Variance & Angle & Variance & All & No spells & changed (\%) \\
+\midrule
+\tableinput ../results/robust/budgets.tex
+\bottomrule
+\end{tabular*}
+\caption{Mean class match rates and paired grid effects. The no-spells column excludes all spell/item requests and recomputes sensitivity on 2,048 outputs per setting.}
+\end{table}
+
+Sensitivity fell from 3.97 pp at three steps to 1.18 at 20 and 0.48 at 50. It declined at every tested budget in all four new pairs. In the original pair it rose from 4.02 pp at three steps to 4.55 at five, then fell at every subsequent budget.
+
+\textbf{Discretization.} At 50 updates the ideal angle grid for linear variance rounds to six repeated indices. We minimized squared time displacement subject to strict ordering and fixed endpoints. The largest adjustment from the continuous target was 2.55 indices. All other grids used ordinary rounding.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.97\linewidth]{../results/robust/samples.png}
+\caption{The first three spell/item requests for training seed 202 and noise seed 920100. Columns reuse the same three noise draws at each budget. Teal marks a CNN match and orange a miss.}
+\end{figure}
+
+\textbf{Class dependence.} On the linear variance models, moving from $t=90$ to 96 gained 153 net matches. Spells and items accounted for 127 of them and all 21 CNN errors on 258 real held-out sprites. The other four classes gained 26 matches across 8,192 requests.
+
+{\footnotesize Code, analysis and writing received assistance from OpenAI Codex.}
+\end{document}
