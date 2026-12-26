@@ -1,0 +1,25 @@
+# Environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+# Downloaded data and local experiments
+/data/
+/speed/
+/rerun/
+/run/
+/build/
+/*.png
+*.npy
+*.pt
+!/results/model.pt
+# Private submission archives and TeX build files
+*.zip
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk

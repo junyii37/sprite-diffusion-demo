@@ -1,0 +1,206 @@
+{
+  "settings": {
+    "steps": 12000,
+    "batch": 48,
+    "threads": 4,
+    "seed": 37,
+    "device": "cpu",
+    "processor": "arm64",
+    "system": "Darwin",
+    "torch": "2.7.1",
+    "parameters": 357884,
+    "train_size": 1464,
+    "test_size": 258
+  },
+  "history": [
+    {
+      "step": 1,
+      "train": 0.952556,
+      "heldout": 0.969368,
+      "seconds": 0.052,
+      "peak_mib": 327.3
+    },
+    {
+      "step": 50,
+      "train": 0.855986,
+      "heldout": 0.822142,
+      "seconds": 0.524,
+      "peak_mib": 358.4
+    },
+    {
+      "step": 200,
+      "train": 0.580623,
+      "heldout": 0.597606,
+      "seconds": 2.092,
+      "peak_mib": 369.0
+    },
+    {
+      "step": 500,
+      "train": 0.394053,
+      "heldout": 0.445321,
+      "seconds": 4.986,
+      "peak_mib": 390.2
+    },
+    {
+      "step": 1000,
+      "train": 0.333481,
+      "heldout": 0.374239,
+      "seconds": 9.294,
+      "peak_mib": 429.5
+    },
+    {
+      "step": 1500,
+      "train": 0.307029,
+      "heldout": 0.351759,
+      "seconds": 14.917,
+      "peak_mib": 430.6
+    },
+    {
+      "step": 2000,
+      "train": 0.293977,
+      "heldout": 0.338283,
+      "seconds": 19.781,
+      "peak_mib": 430.6
+    },
+    {
+      "step": 2500,
+      "train": 0.279941,
+      "heldout": 0.327047,
+      "seconds": 25.772,
+      "peak_mib": 430.6
+    },
+    {
+      "step": 3000,
+      "train": 0.271429,
+      "heldout": 0.319154,
+      "seconds": 30.821,
+      "peak_mib": 434.8
+    },
+    {
+      "step": 3500,
+      "train": 0.261556,
+      "heldout": 0.314481,
+      "seconds": 35.846,
+      "peak_mib": 443.0
+    },
+    {
+      "step": 4000,
+      "train": 0.257061,
+      "heldout": 0.310363,
+      "seconds": 41.231,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 4500,
+      "train": 0.253056,
+      "heldout": 0.306691,
+      "seconds": 46.364,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 5000,
+      "train": 0.248319,
+      "heldout": 0.303136,
+      "seconds": 51.457,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 5500,
+      "train": 0.244261,
+      "heldout": 0.300014,
+      "seconds": 56.415,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 6000,
+      "train": 0.238337,
+      "heldout": 0.299002,
+      "seconds": 61.268,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 6500,
+      "train": 0.237297,
+      "heldout": 0.296229,
+      "seconds": 65.982,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 7000,
+      "train": 0.233574,
+      "heldout": 0.294842,
+      "seconds": 71.107,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 7500,
+      "train": 0.229248,
+      "heldout": 0.293599,
+      "seconds": 76.789,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 8000,
+      "train": 0.228542,
+      "heldout": 0.292878,
+      "seconds": 81.698,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 8500,
+      "train": 0.226993,
+      "heldout": 0.292313,
+      "seconds": 87.618,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 9000,
+      "train": 0.223218,
+      "heldout": 0.291093,
+      "seconds": 92.111,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 9500,
+      "train": 0.219773,
+      "heldout": 0.29008,
+      "seconds": 96.703,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 10000,
+      "train": 0.219545,
+      "heldout": 0.289738,
+      "seconds": 101.284,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 10500,
+      "train": 0.219856,
+      "heldout": 0.289662,
+      "seconds": 106.203,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 11000,
+      "train": 0.215831,
+      "heldout": 0.289281,
+      "seconds": 111.115,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 11500,
+      "train": 0.215955,
+      "heldout": 0.289127,
+      "seconds": 116.132,
+      "peak_mib": 443.1
+    },
+    {
+      "step": 12000,
+      "train": 0.215677,
+      "heldout": 0.288945,
+      "seconds": 120.842,
+      "peak_mib": 443.1
+    }
+  ]
+}

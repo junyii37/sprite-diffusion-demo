@@ -1,0 +1,127 @@
+% !TEX program = xelatex
+\documentclass[a4paper,11pt]{article}
+\usepackage[margin=23mm,top=18mm,bottom=20mm,footskip=10mm]{geometry}
+\usepackage{amsmath,fontspec,graphicx,booktabs,xcolor,hyperref}
+\IfFontExistsTF{Songti SC}{\setmainfont{Songti SC}}{\setmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]}
+\IfFontExistsTF{Hiragino Sans GB}{\newfontfamily\hei{Hiragino Sans GB}[BoldFont=Hiragino Sans GB W6]}{\newfontfamily\hei{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]}
+\IfFontExistsTF{Arial}{\newfontfamily\latin{Arial}}{\newfontfamily\latin{Latin Modern Sans}}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip=0pt plus .6pt
+\definecolor{ink}{HTML}{192E46}
+\definecolor{blue}{HTML}{1A56A6}
+\definecolor{muted}{HTML}{496278}
+\definecolor{line}{HTML}{BFD3E4}
+\hypersetup{colorlinks=true,urlcolor=blue,pdftitle={像素精灵的条件扩散生成},pdfauthor={junyii37}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5.3pt}
+\renewcommand{\arraystretch}{1.19}
+\linespread{1.20}\raggedbottom\setlength{\emergencystretch}{1.5em}
+\newcommand{\head}[2]{{\latin\bfseries\footnotesize\color{blue}FUDAN UNIVERSITY\quad / \quad DIFFUSION GENAI \hfill #1\quad / \quad #2}\par\vspace{-7pt}{\color{line}\rule{\linewidth}{.65pt}}\par\vspace{3pt}}
+\newcommand{\titleline}[1]{{\hei\bfseries\color{ink}\fontsize{21}{28}\selectfont #1\par}\vspace{4pt}}
+\newcommand{\sub}[1]{\par\vspace{6pt}{\hei\bfseries\color{blue}\fontsize{13}{17}\selectfont #1\par}\nobreak}
+\newcommand{\fig}[3]{\par\vspace{2pt}{\centering\includegraphics[width=#1\linewidth]{results/#2.png}\par}\nobreak{\color{muted}\small #3\par}}
+\newcommand{\bluebold}[1]{{\hei\bfseries\color{blue}#1}}
+\newcommand{\note}[1]{{\small\color{muted}#1\par}}
+\begin{document}
+\color{ink}
+\head{01}{OVERVIEW}
+\titleline{像素精灵的条件扩散生成}
+{\hei junyii37\hfill 复旦大学大数据学院\enspace / \enspace 个人实验报告}\par
+\sub{研究问题}
+固定初始噪声后，改变类别能否生成外形明显不同的精灵图？采样步数减少后，这种控制还保留多少？本文在 $16\times16$ 像素的图像上训练条件扩散模型，分别改变采样算法、去噪步数和引导强度，考察类别一致性、同类样本差异和推理耗时。
+
+\bluebold{主要结果}\quad 将 DDIM 从 100 步减至 20 步后，单批采样由 269.4 毫秒缩短至 55.8 毫秒，类别命中率均为 95.0\%。固定 20 步时，引导强度从 1 增至 3，命中率从 89.7\% 升至 99.1\%。
+\fig{.94}{classes}{图 1\quad 同一列共用初始噪声，行从上至下依次为英雄、非英雄、食物、法术或道具、侧身角色。每行展示固定种子的前八张样本。采用 20 步 DDIM，引导强度为 1.5。}
+\sub{数据去重与分层划分}
+课件配套文件有 89,400 条记录。逐项比较后发现，图像和标签均是同一组 1,788 条记录的 50 次重复。首组中还有 66 个重复项，像素相同的记录标签一致。若直接按行随机划分，测试图像很容易以另一条记录的形式出现在训练集中。
+
+按 RGB 像素精确去重后得到 1,722 张图。五类分别有 120、642、120、680 和 160 张。按类别分层留出约 15\%，最终训练集有 1,464 张，留出集有 258 张。训练时先均匀选择类别，再在该类内等概率抽样，以减少类别数量差异的影响。
+
+\newpage
+\head{02}{METHODOLOGY}
+\titleline{方法与训练}
+\sub{多尺度去噪网络}
+图像尺寸很小，直接在像素空间学习。把每个 $2\times2$ 邻域的 RGB 值依次放进通道维，得到 $8\times8$ 个 12 维图块。编码器逐级合并相邻图块，在 $1\times1$ 层汇聚整张图的信息。解码器反向展开图块，拼接同尺度的编码特征，最后把每个 12 维输出还原为四个像素。
+\begin{center}\small
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+特征层 & 编码 1 & 编码 2 & 编码 3 & 全局 & 解码 3 & 解码 2 & 解码 1\\
+\midrule
+空间边长 &8 &4 &2 &1 &2 &4 &8\\
+通道数 &32 &64 &96 &256 &128 &96 &48\\
+\bottomrule
+\end{tabular*}
+\end{center}
+每层把图块和条件分别线性投影后相加，再经过层归一化、SiLU 激活和带残差的线性映射。条件由五维类别向量和 16 对时间正余弦特征组成，先映射到 96 维，再注入所有尺度。整个网络有 357,884 个可训练参数。
+\sub{训练目标}
+把像素缩放到 $[-1,1]$，从 $1,\ldots,100$ 均匀抽取时间步 $t$。采用余弦日程 $a_t=\cos(\pi t/200)$、$s_t=\sin(\pi t/200)$。对干净图像 $x_0$ 和独立高斯噪声 $\epsilon$，构造
+\[
+ x_t=a_t x_0+s_t\epsilon,\qquad v_t=a_t\epsilon-s_t x_0 .
+\]
+网络预测速度 $v_t$，最小化逐元素均方误差。由于 $a_t^2+s_t^2=1$，可以直接得到 $\hat x_0=a_t x_t-s_t\hat v_t$。即使在 $t=100$ 时，恢复图像也不需要除以接近零的信号系数。
+\sub{优化与计算成本}
+采用 AdamW，批量为 48，权重衰减为 0.01。学习率在前 200 步预热至约 0.0012，随后按余弦曲线下降至 0.00012。以 15\% 的概率把类别向量置零，使同一网络学习条件与无条件预测。采样使用指数移动平均权重，稳定阶段的衰减率为 0.995。
+
+训练前 3,000 步的留出集误差从第一步的 0.969 降至 0.319。后续 9,000 步再下降约 0.030，其中最后 3,000 步仅下降 0.002。保留预先设定的第 12,000 步权重做全部采样实验。
+\begin{center}\small
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+更新步数 & 50 & 500 & 1,000 & 3,000 & 6,000 & 12,000\\
+\midrule
+留出集误差 & 0.822 & 0.445 & 0.374 & 0.319 & 0.299 & 0.289\\
+累计秒数 & 0.5 & 5.0 & 9.3 & 30.8 & 61.3 & 120.8\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{表 1\quad 所有检查点使用相同的留出图像、时间步和噪声。Apple 芯片 Mac 上以 4 个 CPU 线程训练，进程峰值常驻内存为 443 MiB。计时从进入训练循环开始，不含环境安装或数据下载。}
+
+\newpage
+\head{03}{EXPERIMENTS \quad / \quad SAMPLING}
+\titleline{采样步数、速度与类别控制}
+\bluebold{从 100 步缩减到 20 步，DDIM 的类别命中率保持在 95.0\%。} 两组均生成 640 张图像，平均类内距离从 0.359 降至 0.346。继续减少到 5 步后，图像之间的差异进一步缩小，类别命中率也开始下降。
+
+\sub{比较方法}
+从同一批高斯噪声出发，DDPM 在相邻时间步之间按后验方差补充随机噪声，最后一步除外。DDIM 使用确定性更新，从 $t$ 直接前进到较小的 $j$。将 $\hat{x}_0$ 裁剪到 $[-1,1]$ 后，重算 $\hat{\epsilon}=(x_t-a_t\hat{x}_0)/s_t$，再令 $x_j=a_j\hat{x}_0+s_j\hat{\epsilon}$。两者共用同一模型，引导强度固定为 1.5。
+\fig{.86}{samplers}{图 2\quad 自上而下为 DDPM 100 步和 DDIM 100、20、10、5 步。每两列对应一类，顺序同图 1。同一列使用相同的初始噪声。末行部分物体的轮廓变得模糊。}
+\begin{center}\small
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+采样器 & 步数 & 每批耗时（毫秒）& 类别命中率 & 类内距离\\
+\midrule
+DDPM&100&292.8&98.4\%&0.362\\
+DDIM&100&269.4&95.0\%&0.359\\
+\bluebold{DDIM}&20&55.8&95.0\%&0.346\\
+DDIM&10&27.2&95.2\%&0.332\\
+DDIM&5&13.9&93.1\%&0.300\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{表 2\quad 每类 128 张图，五类共用同一批初始噪声。时间为预热一次后连续五次采样的中位数，每批 32 张。类内距离为同类不同图像之间的像素均方根差，先在 $[0,1]$ 上计算，再对五类取平均。}
+用训练集单独拟合含三个卷积层的分类器，在 258 张真实留出图像上得到 99.2\% 的宏平均召回率。对生成图像，以分类器预测类别与目标类别相符的比例衡量控制效果。10 步和 20 步只差一次命中，难以据此判断两者优劣。
+\newpage
+\head{04}{EXPERIMENTS \quad / \quad CONTROL}
+\titleline{调节引导强度与组合条件}
+无分类器引导（CFG）先对同一张带噪图像做有条件与无条件预测，再按强度 $w$ 放大两者之差。令 $c$ 表示类别向量，零向量表示空条件。
+\[
+ \hat v_w=\hat v(x_t,t,0)+w\big[\hat v(x_t,t,c)-\hat v(x_t,t,0)\big].
+\]
+固定 DDIM 为 20 步。$w=0$ 时五类共用相同噪声且预测与类别无关，因而每组五张相同图像中恰有一张命中。$w=1$ 时直接使用条件预测。
+\begin{center}\small
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+引导强度 $w$ & 0 & 1 & 1.5 & 2 & 3\\
+\midrule
+五类平均命中率 & 20.0\% & 89.7\% & 95.0\% & 97.3\% & 99.1\%\\
+第四类命中数（共 128 张）& 5 & 77 & 99 & 111 & 122\\
+类内距离 & 0.378 & 0.347 & 0.346 & 0.349 & 0.356\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{表 3\quad 五组共用相同噪声。$w=1$ 到 $w=3$ 时，新增的 60 次命中有 45 次来自法术或道具类。引导强度对原先较难控制的类别影响最大。}
+\sub{从正面角色到侧身角色}
+\fig{.67}{mixture}{图 3\quad 沿列观察同一初始噪声。条件为 $(1-\lambda)c_{\rm hero}+\lambda c_{\rm side}$，从上至下 $\lambda$ 依次为 0、0.25、0.5、0.75、1。固定 20 步和 $w=1.5$。}
+第 2 列的蓝色帽子和第 7 列的粉色头发在条件变化后仍可辨认，轮廓却逐渐转向侧面。中间行也出现了面部结构不清的角色。训练数据只包含单一标签，线性混合没有对应的真实中间姿态，因此这里仅做定性比较。
+\sub{结论}
+若目标是快速比较条件，20 步 DDIM 在本实验中保留了 100 步的类别命中率，批耗时约为其五分之一。增大引导强度可以进一步提高类别命中率。该指标只反映分类器能否辨认类别，无法判断像素细节、审美质量或新颖性。
+\note{数据与方法\quad \href{https://github.com/fudan-generative-vision/diffusion-genAI-course}{复旦课程 L6（第 46–47 页）}\quad \href{https://github.com/Ryota-Kawamura/How-Diffusion-Models-Work}{精灵图数据}\quad \href{https://arxiv.org/abs/2006.11239}{DDPM}\quad \href{https://arxiv.org/abs/2010.02502}{DDIM}\quad \href{https://arxiv.org/abs/2207.12598}{无分类器引导}}
+\end{document}
