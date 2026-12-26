@@ -2,7 +2,10 @@
 
 复旦大学 Diffusion GenAI 个人 Demo。用 16 × 16 RGB 精灵图训练条件扩散模型，比较余弦和线性累积噪声方差、DDPM 与 DDIM、无分类器引导（CFG）和混合类别。项目使用 Python、PyTorch 和 CPU。英文技术报告见 [Sprite-Diffusion.pdf](Sprite-Diffusion.pdf)。
 
-新增[五步 DDIM 采样节点交叉实验](EXPERIMENT1.md)，单独列出新结果和复现命令。
+补充实验单独提供结果和复现命令。
+
+- [实验一 · 五步 DDIM 采样节点交叉对照](EXPERIMENT1.md)
+- [实验二 · 四个内部节点的贡献](EXPERIMENT2.md)
 
 ## 数据划分与核验
 

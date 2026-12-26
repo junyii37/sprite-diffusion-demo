@@ -1,0 +1,43 @@
+{
+  "split": "mirror",
+  "train_sha256": "b3d1519eea1fc08263822fd29c247b20475ea63354c48367905ba67f05e16f0e",
+  "model_sha256": {
+    "cosine": "39b045b7ba77ec69d6dedb22812ebde3938cbb0eb494d93b3d9ba1012eaf5ca3",
+    "linear-variance": "0e96ebcd09f4376bd641bb8a3bf1b190cd3719dcb74edb0adbf4eb9b1dc5d365"
+  },
+  "training_seed": 201,
+  "probe_seed": 31415,
+  "heldout_hits": [
+    18,
+    96,
+    18,
+    81,
+    24
+  ],
+  "torch": "2.7.1+cpu",
+  "cfg": 1.5,
+  "steps": 5,
+  "seeds": [
+    2026,
+    20100,
+    20101,
+    20102,
+    20103
+  ],
+  "noise_sha256": [
+    "90463153253eebd8a3028fb8ebde24fc99aa69cd1b28c1287b1c26b83d78490c",
+    "7195a44093ac0df3f64968d5c36b82b2b61cf0271cf3ba351666eb278f7d98e2",
+    "b2ace542463f94bf571cf013c2a5bae861bc308674603b8796122f8e24e88f7d",
+    "4443515ddd9e4cf9682bd85f2d062a92973c6e0371c24246d6ed548166daca0a",
+    "472465d3dbd427ebbbbbf21f1f87508c7b20da83b0fe0891cd50a7e71873a013"
+  ],
+  "classes": [
+    "hero",
+    "non-hero",
+    "food",
+    "spell",
+    "side-facing"
+  ],
+  "n_per_class": 128,
+  "reference_predictions_verified": 12800
+}
