@@ -1,77 +1,116 @@
 """Sample with a user-selected class mixture, step count, seed and CFG strength."""
-from pathlib import Path
+
 import argparse
+import itertools
 import math
+
 import torch
 from PIL import Image
-from diffusion import T, SpriteNet, CLASSES
+
+from diffusion import CLASSES, SCHEDULES, SpriteNet, T, schedule
+
 
 def load(path):
-    net=SpriteNet()
-    net.load_state_dict(torch.load(path,weights_only=True,map_location='cpu'))
+    net = SpriteNet()
+    weights = torch.load(path, weights_only=True, map_location="cpu")
+    # The first release stored the state dict alone and always used cosine.
+    if "model" in weights:
+        net.schedule_name = weights["schedule"]
+        if net.schedule_name not in SCHEDULES:
+            raise ValueError(f"Unknown checkpoint schedule: {net.schedule_name}")
+        weights = weights["model"]
+    net.load_state_dict(weights)
     return net.eval()
 
-@torch.inference_mode()
-def generate(net,z,labels,steps=20,scale=1.5,alg='ddim',seed=99):
-    if not (1 <= steps <= T) or alg not in ['ddim','ddpm']:
-        raise ValueError("choose ddim or ddpm and 1 to 100 steps")
-    if alg=='ddpm' and steps!=T:
-        raise ValueError('DDPM uses the full chain of 100 steps')
-    x=z.clone()
-    rng=torch.Generator().manual_seed(seed)
-    cond=torch.cat((torch.zeros_like(labels),labels))
-    grid=torch.linspace(T,0,steps+1).round().int().tolist()
-    for i,j in zip(grid[:-1],grid[1:]):
-        ti=torch.full((2*len(x),),i/T)
-        vu,vc=net(torch.cat([x,x]),ti,cond).chunk(2)
-        v=vu+scale*(vc-vu)
-        a=math.cos(i*math.pi/(2*T))
-        s=math.sin(i*math.pi/(2*T))
-        ap=math.cos(j*math.pi/(2*T))
-        sp=math.sin(j*math.pi/(2*T))
-        x0=(a*x-s*v).clamp(-1,1)
-        if alg=='ddim':
-            eps=(x-a*x0)/s
-            x=ap*x0+sp*eps
-        else:
-            beta=1-(a/ap)**2
-            mu=(ap*beta*x0+(a/ap)*sp**2*x)/s**2
-            x=mu+math.sqrt(beta)*sp/s*torch.randn(x.shape,generator=rng) if j else mu
-    return x.clamp(-1,1)
 
-def grid_png(path,images,columns,pixel=4,gap=2):
+@torch.inference_mode()
+def generate(net, z, labels, steps=20, scale=1.5, alg="ddim", seed=99):
+    if not (1 <= steps <= T) or alg not in ["ddim", "ddpm"]:
+        raise ValueError("choose ddim or ddpm and 1 to 100 steps")
+    if alg == "ddpm" and steps != T:
+        raise ValueError("DDPM uses the full chain of 100 steps")
+    x = z.clone()
+    rng = torch.Generator().manual_seed(seed)
+    cond = torch.cat((torch.zeros_like(labels), labels))
+    grid = torch.linspace(T, 0, steps + 1).round().int().tolist()
+    signal, noise = schedule(
+        torch.arange(T + 1, dtype=torch.float64) / T, net.schedule_name
+    )
+    signal, noise = signal.flatten().tolist(), noise.flatten().tolist()
+    for i, j in itertools.pairwise(grid):
+        ti = torch.full((2 * len(x),), i / T)
+        vu, vc = net(torch.cat([x, x]), ti, cond).chunk(2)
+        v = vu + scale * (vc - vu)
+        a, s = signal[i], noise[i]
+        ap, sp = signal[j], noise[j]
+        x0 = (a * x - s * v).clamp(-1, 1)
+        if alg == "ddim":
+            eps = (x - a * x0) / s
+            x = ap * x0 + sp * eps
+        else:
+            beta = 1 - (a / ap) ** 2
+            mu = (ap * beta * x0 + (a / ap) * sp**2 * x) / s**2
+            x = (
+                mu + math.sqrt(beta) * sp / s * torch.randn(x.shape, generator=rng)
+                if j
+                else mu
+            )
+    return x.clamp(-1, 1)
+
+
+def grid_png(path, images, columns, pixel=4, gap=2):
     """Encode model tensors into an integer-scale sprite sheet, without interpolation."""
-    n,h,w,_=images.shape
-    rows=(n+columns-1)//columns
-    tiles=((images+1)*127.5).round().clamp(0,255).byte()
-    sheet=torch.full((rows*(pixel*h+gap)-gap,columns*(pixel*w+gap)-gap,3),241,dtype=torch.uint8)
-    for i,tile in enumerate(tiles):
-        row,col=divmod(i,columns)
-        y,x=row*(pixel*h+gap),col*(pixel*w+gap)
-        sheet[y:y+h*pixel,x:x+w*pixel]=tile.repeat_interleave(pixel,0).repeat_interleave(pixel,1)
+    n, h, w, _ = images.shape
+    rows = (n + columns - 1) // columns
+    tiles = ((images + 1) * 127.5).round().clamp(0, 255).byte()
+    sheet = torch.full(
+        (rows * (pixel * h + gap) - gap, columns * (pixel * w + gap) - gap, 3),
+        241,
+        dtype=torch.uint8,
+    )
+    for i, tile in enumerate(tiles):
+        row, col = divmod(i, columns)
+        y, x = row * (pixel * h + gap), col * (pixel * w + gap)
+        sheet[y : y + h * pixel, x : x + w * pixel] = tile.repeat_interleave(
+            pixel, 0
+        ).repeat_interleave(pixel, 1)
     Image.fromarray(sheet.numpy()).save(path)
 
+
 def main():
-    p=argparse.ArgumentParser()
-    p.add_argument('--model',default='results/model.pt')
-    p.add_argument('--out',default='samples.png')
-    p.add_argument('--method',choices=['ddpm','ddim'],default='ddim')
-    p.add_argument('--steps',type=int)
-    p.add_argument('--cfg',type=float,default=1.5)
-    p.add_argument('--seed',type=int,default=2026)
-    p.add_argument('--columns',type=int,default=8)
-    p.add_argument('--context',nargs=5,type=float,help='weights for '+', '.join(CLASSES))
-    args=p.parse_args()
-    if args.columns<1:
-        p.error('columns must be positive')
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", default="results/model.pt")
+    p.add_argument("--out", default="samples.png")
+    p.add_argument("--method", choices=["ddpm", "ddim"], default="ddim")
+    p.add_argument("--steps", type=int)
+    p.add_argument("--cfg", type=float, default=1.5)
+    p.add_argument("--seed", type=int, default=2026)
+    p.add_argument("--columns", type=int, default=8)
+    p.add_argument(
+        "--context", nargs=5, type=float, help="weights for " + ", ".join(CLASSES)
+    )
+    args = p.parse_args()
+    if args.columns < 1:
+        p.error("columns must be positive")
+    if not math.isfinite(args.cfg) or (
+        args.context and not all(map(math.isfinite, args.context))
+    ):
+        p.error("CFG and context weights must be finite")
     torch.set_num_threads(4)
-    net=load(args.model)
-    labels=torch.eye(5) if args.context is None else torch.tensor([args.context])
-    n=args.columns
-    z=torch.randn(n,16,16,3,generator=torch.Generator().manual_seed(args.seed))
-    k=args.steps if args.steps is not None else (T if args.method=='ddpm' else 20)
-    images=torch.cat([generate(net,z,c.expand(n,-1),k,args.cfg,args.method,args.seed+1) for c in labels])
-    grid_png(args.out,images,n,6,4)
+    net = load(args.model)
+    labels = torch.eye(5) if args.context is None else torch.tensor([args.context])
+    n = args.columns
+    z = torch.randn(n, 16, 16, 3, generator=torch.Generator().manual_seed(args.seed))
+    k = args.steps if args.steps is not None else (T if args.method == "ddpm" else 20)
+    images = torch.cat(
+        [
+            generate(net, z, c.expand(n, -1), k, args.cfg, args.method, args.seed + 1)
+            for c in labels
+        ]
+    )
+    grid_png(args.out, images, n, 6, 4)
     print(args.out)
-if __name__=='__main__':
+
+
+if __name__ == "__main__":
     main()

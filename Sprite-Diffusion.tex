@@ -1,23 +1,36 @@
 % !TEX program = xelatex
 \documentclass[a4paper,11pt]{article}
-\usepackage[margin=23mm,top=18mm,bottom=20mm,footskip=10mm]{geometry}
-\usepackage{amsmath,fontspec,graphicx,booktabs,xcolor,hyperref}
-\IfFontExistsTF{Songti SC}{\setmainfont{Songti SC}}{\setmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]}
-\IfFontExistsTF{Hiragino Sans GB}{\newfontfamily\hei{Hiragino Sans GB}[BoldFont=Hiragino Sans GB W6]}{\newfontfamily\hei{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]}
-\IfFontExistsTF{Arial}{\newfontfamily\latin{Arial}}{\newfontfamily\latin{Latin Modern Sans}}
+\usepackage[margin=22mm,top=18mm,bottom=19mm]{geometry}
+\usepackage{amsmath,amssymb,fontspec,graphicx,booktabs,xcolor,pgfplots,hyperref}
+\pgfplotsset{compat=1.17}
+\IfFontExistsTF{Noto Serif CJK SC}{
+  \setmainfont{Noto Serif CJK SC}
+  \newfontfamily\hei{Noto Sans CJK SC}
+}{
+  \IfFontExistsTF{Songti SC}{
+    \setmainfont{Songti SC}
+    \newfontfamily\hei{Hiragino Sans GB}
+  }{
+    \setmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+    \newfontfamily\hei{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]
+  }
+}
+\newfontfamily\latin{Latin Modern Sans}
 \XeTeXlinebreaklocale "zh"
 \XeTeXlinebreakskip=0pt plus .6pt
-\definecolor{ink}{HTML}{192E46}
-\definecolor{blue}{HTML}{1A56A6}
-\definecolor{muted}{HTML}{496278}
-\definecolor{line}{HTML}{BFD3E4}
-\hypersetup{colorlinks=true,urlcolor=blue,pdftitle={像素精灵的条件扩散生成},pdfauthor={junyii37}}
+\definecolor{ink}{HTML}{172E44}
+\definecolor{blue}{HTML}{2459A5}
+\definecolor{teal}{HTML}{087568}
+\definecolor{muted}{HTML}{435D73}
+\definecolor{line}{HTML}{B8CCDF}
+\newcommand{\reportauthor}{junyii37}
+\hypersetup{colorlinks=true,urlcolor=blue,pdftitle={像素精灵的条件扩散生成},pdfauthor={\reportauthor}}
 \pagestyle{empty}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5.3pt}
-\renewcommand{\arraystretch}{1.19}
-\linespread{1.20}\raggedbottom\setlength{\emergencystretch}{1.5em}
-\newcommand{\head}[2]{{\latin\bfseries\footnotesize\color{blue}FUDAN UNIVERSITY\quad / \quad DIFFUSION GENAI \hfill #1\quad / \quad #2}\par\vspace{-7pt}{\color{line}\rule{\linewidth}{.65pt}}\par\vspace{3pt}}
-\newcommand{\titleline}[1]{{\hei\bfseries\color{ink}\fontsize{21}{28}\selectfont #1\par}\vspace{4pt}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5.5pt}
+\renewcommand{\arraystretch}{1.24}
+\linespread{1.22}\raggedbottom\setlength{\emergencystretch}{1.5em}
+\newcommand{\head}[2]{{\latin\bfseries\footnotesize\color{blue}FUDAN UNIVERSITY\quad / \quad DIFFUSION GENAI \hfill #2\qquad #1\enspace / \enspace 06}\par\vspace{-7pt}{\color{line}\rule{\linewidth}{.65pt}}\par\vspace{4pt}}
+\newcommand{\titleline}[1]{{\hei\bfseries\color{ink}\fontsize{21}{29}\selectfont #1\par}\vspace{4pt}}
 \newcommand{\sub}[1]{\par\vspace{6pt}{\hei\bfseries\color{blue}\fontsize{13}{17}\selectfont #1\par}\nobreak}
 \newcommand{\fig}[3]{\par\vspace{2pt}{\centering\includegraphics[width=#1\linewidth]{results/#2.png}\par}\nobreak{\color{muted}\small #3\par}}
 \newcommand{\bluebold}[1]{{\hei\bfseries\color{blue}#1}}
@@ -26,102 +39,175 @@
 \color{ink}
 \head{01}{OVERVIEW}
 \titleline{像素精灵的条件扩散生成}
-{\hei junyii37\hfill 复旦大学大数据学院\enspace / \enspace 个人实验报告}\par
-\sub{研究问题}
-固定初始噪声后，改变类别能否生成外形明显不同的精灵图？采样步数减少后，这种控制还保留多少？本文在 $16\times16$ 像素的图像上训练条件扩散模型，分别改变采样算法、去噪步数和引导强度，考察类别一致性、同类样本差异和推理耗时。
+{\hei \reportauthor\hfill 复旦大学大数据学院\enspace / \enspace 个人实验报告}\par
+\sub{摘要}
+在相同的计算预算下，如何让模型既能画出指定类别，又能保留同类精灵之间的差异？本文用 1,464 张训练图，从头训练两组 35.8 万参数的条件扩散模型，比较噪声调度、采样算法与引导强度。模型直接在 $16\times16$ 像素空间工作，训练和采样均在 CPU 上完成。
 
-\bluebold{主要结果}\quad 将 DDIM 从 100 步减至 20 步后，单批采样由 269.4 毫秒缩短至 55.8 毫秒，类别命中率均为 95.0\%。固定 20 步时，引导强度从 1 增至 3，命中率从 89.7\% 升至 99.1\%。
-\fig{.94}{classes}{图 1\quad 同一列共用初始噪声，行从上至下依次为英雄、非英雄、食物、法术或道具、侧身角色。每行展示固定种子的前八张样本。采用 20 步 DDIM，引导强度为 1.5。}
-\sub{数据去重与分层划分}
-课件配套文件有 89,400 条记录。逐项比较后发现，图像和标签均是同一组 1,788 条记录的 50 次重复。首组中还有 66 个重复项，像素相同的记录标签一致。若直接按行随机划分，测试图像很容易以另一条记录的形式出现在训练集中。
+\bluebold{主要结果}\quad 余弦模型上，将 DDIM 从 100 步减到 20 步，生成 32 张图的耗时中位数从 510.3 降至 81.6 毫秒，类别命中数从 625 变为 627（共 640 张）。再减至 5 步，命中数下降到 612，同类样本的差异也进一步缩小。
+\fig{.90}{classes}{图 1\quad 改变类别，固定初始噪声。每列共用一份噪声，从上到下为英雄、非英雄、食物、法术或道具、侧身角色。图中为余弦模型用 DDIM 采样 20 步、引导强度为 1.5 时的前八个样本。}
+\sub{实验思路与相关工作}
+扩散模型通过逐步去噪把高斯噪声变成图像。DDPM [1] 在逆向过程中引入随机性，DDIM [2] 允许用较少的步数进行确定性采样。比较两者时，固定模型权重和起始噪声，可以把采样算法的影响与重新训练带来的差异分开。
 
-按 RGB 像素精确去重后得到 1,722 张图。五类分别有 120、642、120、680 和 160 张。按类别分层留出约 15\%，最终训练集有 1,464 张，留出集有 258 张。训练时先均匀选择类别，再在该类内等概率抽样，以减少类别数量差异的影响。
+进一步采用无分类器引导（CFG）[3] 调节类别条件，将英雄和侧身角色的标签按不同比例混合。除了观察图像，还用独立分类器检验类别，用像素距离检查多样性和生成图与训练图的相似程度。
 
 \newpage
 \head{02}{METHODOLOGY}
-\titleline{方法与训练}
-\sub{多尺度去噪网络}
-图像尺寸很小，直接在像素空间学习。把每个 $2\times2$ 邻域的 RGB 值依次放进通道维，得到 $8\times8$ 个 12 维图块。编码器逐级合并相邻图块，在 $1\times1$ 层汇聚整张图的信息。解码器反向展开图块，拼接同尺度的编码特征，最后把每个 12 维输出还原为四个像素。
+\titleline{数据、网络与训练目标}
+\sub{先去重，再划分}
+课程配套数据 [5] 有 89,400 条记录。逐项核对发现，图像与标签均由同一组 1,788 条记录重复 50 次得到。首组内另有 66 个重复项，像素相同的图像标签一致。按 RGB 像素精确去重后，用种子 37 在每类中留出约 15\%，防止同一张图同时进入训练集和留出集。
 \begin{center}\small
-\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
-特征层 & 编码 1 & 编码 2 & 编码 3 & 全局 & 解码 3 & 解码 2 & 解码 1\\
+样本数 & 英雄 & 非英雄 & 食物 & 法术或道具 & 侧身角色 & 总计\\
+\midrule
+训练集 &102&546&102&578&136&1,464\\
+留出集 &18&96&18&102&24&258\\
+合计 &120&642&120&680&160&1,722\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{表 1\quad 按训练集内类别频数的倒数给样本加权，有放回抽样，使每类被选中的概率均为五分之一。}
+\sub{多尺度去噪网络}
+将相邻 $2\times2$ 像素的 RGB 值重排为一个 12 维图块。编码器反复合并相邻图块，直到 $1\times1$ 的瓶颈层可以处理整幅图的信息。解码器把通道重新展开为空间位置，与对应尺度的编码特征拼接。最后将每个图块的 12 维预测还原成四个像素。
+\begin{center}\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+特征层 & 编码 1 & 编码 2 & 编码 3 & 瓶颈 & 解码 3 & 解码 2 & 解码 1\\
 \midrule
 空间边长 &8 &4 &2 &1 &2 &4 &8\\
 通道数 &32 &64 &96 &256 &128 &96 &48\\
 \bottomrule
 \end{tabular*}
 \end{center}
-每层把图块和条件分别线性投影后相加，再经过层归一化、SiLU 激活和带残差的线性映射。条件由五维类别向量和 16 对时间正余弦特征组成，先映射到 96 维，再注入所有尺度。整个网络有 357,884 个可训练参数。
-\sub{训练目标}
-把像素缩放到 $[-1,1]$，从 $1,\ldots,100$ 均匀抽取时间步 $t$。采用余弦日程 $a_t=\cos(\pi t/200)$、$s_t=\sin(\pi t/200)$。对干净图像 $x_0$ 和独立高斯噪声 $\epsilon$，构造
+将五维类别向量与 16 对时间正余弦特征拼接，映射到 96 维。每层将图块和条件分别投影后相加，再通过层归一化、SiLU 和带残差的线性映射。全网共 357,884 个可训练参数。
+\sub{预测速度}
+像素缩放至 $[-1,1]$，从 $1,\ldots,100$ 均匀抽取时间步 $t$。令 $a_t^2+s_t^2=1$，给定真实图像 $x_0$ 和标准高斯噪声 $\epsilon$，构造带噪输入与速度目标 [4]，
 \[
  x_t=a_t x_0+s_t\epsilon,\qquad v_t=a_t\epsilon-s_t x_0 .
 \]
-网络预测速度 $v_t$，最小化逐元素均方误差。由于 $a_t^2+s_t^2=1$，可以直接得到 $\hat x_0=a_t x_t-s_t\hat v_t$。即使在 $t=100$ 时，恢复图像也不需要除以接近零的信号系数。
-\sub{优化与计算成本}
-采用 AdamW，批量为 48，权重衰减为 0.01。学习率在前 200 步预热至约 0.0012，随后按余弦曲线下降至 0.00012。以 15\% 的概率把类别向量置零，使同一网络学习条件与无条件预测。采样使用指数移动平均权重，稳定阶段的衰减率为 0.995。
+最小化 $\mathbb{E}\,\|v_\theta(x_t,t,c)-v_t\|_2^2/768$。采样时由预测速度 $\hat v_t$ 还原 $\hat x_0=a_t x_t-s_t\hat v_t$，无需除以信号系数，因此在 $a_{100}=0$ 时也能计算。训练时以 15\% 的概率把条件 $c$ 置零，为后续 CFG 提供无条件预测。
 
-训练前 3,000 步的留出集误差从第一步的 0.969 降至 0.319。后续 9,000 步再下降约 0.030，其中最后 3,000 步仅下降 0.002。保留预先设定的第 12,000 步权重做全部采样实验。
+\newpage
+\head{03}{EXPERIMENT 1\quad / \quad TRAINING}
+\titleline{噪声调度如何影响训练与生成}
+\sub{只改变累积噪声方差}
+令 $u=t/100$。余弦组取 $s_t^2=\sin^2(\pi u/2)$，线性组取 $s_t^2=u$，两组均令 $a_t=\sqrt{1-s_t^2}$。这里线性变化的是累积噪声方差，单步方差 $\beta_t$ 随之确定。例如 $u=0.25$ 时，余弦组的噪声方差约为 0.146，线性组为 0.25。两组在 $t=100$ 都达到纯噪声。
+
+固定初始化、抽样和训练噪声的随机种子为 37，每批 48 张，各更新 12,000 次。采用 AdamW，权重衰减为 0.01，梯度范数上限为 1。学习率预热 200 步至约 0.0012，随后按余弦曲线降至 0.00012。评测使用最后一步的指数移动平均权重，稳定阶段衰减率为 0.995。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.96\linewidth,height=5.9cm,xmin=0,xmax=12,ymin=0.15,ymax=1,
+  xtick={0,2,4,6,8,10,12},ytick={0.2,0.4,0.6,0.8,1},
+  xlabel={训练步数（千步）},ylabel={留出集速度均方误差},
+  label style={font=\small},tick label style={font=\small\latin},
+  axis lines=left,axis line style={color=muted},ymajorgrids,grid style={color=line!60},
+  legend style={at={(.97,.94)},anchor=north east,draw=none,font=\small},
+  legend cell align=left]
+\addplot[blue,thick,mark=*,mark size=1.2] coordinates {(0.001,0.969368) (0.05,0.822142) (0.2,0.597606) (0.5,0.445328) (1,0.374285) (1.5,0.351761) (2,0.338089) (2.5,0.326926) (3,0.318978) (3.5,0.314314) (4,0.310222) (4.5,0.30647) (5,0.303086) (5.5,0.30004) (6,0.298967) (6.5,0.296233) (7,0.294857) (7.5,0.293577) (8,0.292929) (8.5,0.292447) (9,0.291211) (9.5,0.290206) (10,0.289868) (10.5,0.289845) (11,0.289408) (11.5,0.289273) (12,0.289112)};
+\addlegendentry{余弦}
+\addplot[teal,thick,mark=square*,mark size=1.2] coordinates {(0.001,0.975271) (0.05,0.804829) (0.2,0.531049) (0.5,0.38198) (1,0.312898) (1.5,0.285957) (2,0.271177) (2.5,0.25965) (3,0.252664) (3.5,0.248163) (4,0.243396) (4.5,0.240415) (5,0.237655) (5.5,0.234995) (6,0.233214) (6.5,0.23162) (7,0.231207) (7.5,0.229493) (8,0.228764) (8.5,0.228022) (9,0.227153) (9.5,0.22668) (10,0.22562) (10.5,0.225468) (11,0.224802) (11.5,0.224911) (12,0.225591)};
+\addlegendentry{线性累积方差}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\note{图 2\quad 在 258 张留出图上固定时间步和高斯噪声（种子 837）。相同时间步对应的信噪比不同，故纵轴只用于观察各自收敛过程。比较两种调度时，使用下表相同的生成任务。}
+\sub{固定采样条件后的结果}
 \begin{center}\small
-\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-更新步数 & 50 & 500 & 1,000 & 3,000 & 6,000 & 12,000\\
+调度 & 训练耗时（秒） & 命中率 & 类内距离 & 训练集最近邻距离\\
 \midrule
-留出集误差 & 0.822 & 0.445 & 0.374 & 0.319 & 0.299 & 0.289\\
-累计秒数 & 0.5 & 5.0 & 9.3 & 30.8 & 61.3 & 120.8\\
+余弦 & 328.6 & 98.0\% & 0.346 & 0.210\\
+线性累积方差 & 338.4 & 96.4\% & 0.335 & 0.200\\
 \bottomrule
 \end{tabular*}
 \end{center}
-\note{表 1\quad 所有检查点使用相同的留出图像、时间步和噪声。Apple 芯片 Mac 上以 4 个 CPU 线程训练，进程峰值常驻内存为 443 MiB。计时从进入训练循环开始，不含环境安装或数据下载。}
+\note{表 2\quad 每类 128 张，共 640 张。使用 DDIM 20 步、CFG 1.5。指标定义见第 4、5 页。两组在 Linux 云端并行训练，每组 2 个 CPU 线程，计时从训练循环开始，峰值内存分别为 388.2 和 385.8 MiB。}
+余弦组的留出误差从第 1 步的 0.969 降至第 3,000 步的 0.319，之后 9,000 步仅再下降 0.030。尽管线性组的末次误差更低（0.226 对 0.289），相同采样条件下余弦组多命中 10 张，其中 8 张来自法术或道具类。
 
 \newpage
-\head{03}{EXPERIMENTS \quad / \quad SAMPLING}
-\titleline{采样步数、速度与类别控制}
-\bluebold{从 100 步缩减到 20 步，DDIM 的类别命中率保持在 95.0\%。} 两组均生成 640 张图像，平均类内距离从 0.359 降至 0.346。继续减少到 5 步后，图像之间的差异进一步缩小，类别命中率也开始下降。
-
-\sub{比较方法}
-从同一批高斯噪声出发，DDPM 在相邻时间步之间按后验方差补充随机噪声，最后一步除外。DDIM 使用确定性更新，从 $t$ 直接前进到较小的 $j$。将 $\hat{x}_0$ 裁剪到 $[-1,1]$ 后，重算 $\hat{\epsilon}=(x_t-a_t\hat{x}_0)/s_t$，再令 $x_j=a_j\hat{x}_0+s_j\hat{\epsilon}$。两者共用同一模型，引导强度固定为 1.5。
-\fig{.86}{samplers}{图 2\quad 自上而下为 DDPM 100 步和 DDIM 100、20、10、5 步。每两列对应一类，顺序同图 1。同一列使用相同的初始噪声。末行部分物体的轮廓变得模糊。}
-\begin{center}\small
-\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-采样器 & 步数 & 每批耗时（毫秒）& 类别命中率 & 类内距离\\
-\midrule
-DDPM&100&292.8&98.4\%&0.362\\
-DDIM&100&269.4&95.0\%&0.359\\
-\bluebold{DDIM}&20&55.8&95.0\%&0.346\\
-DDIM&10&27.2&95.2\%&0.332\\
-DDIM&5&13.9&93.1\%&0.300\\
-\bottomrule
-\end{tabular*}
-\end{center}
-\note{表 2\quad 每类 128 张图，五类共用同一批初始噪声。时间为预热一次后连续五次采样的中位数，每批 32 张。类内距离为同类不同图像之间的像素均方根差，先在 $[0,1]$ 上计算，再对五类取平均。}
-用训练集单独拟合含三个卷积层的分类器，在 258 张真实留出图像上得到 99.2\% 的宏平均召回率。对生成图像，以分类器预测类别与目标类别相符的比例衡量控制效果。10 步和 20 步只差一次命中，难以据此判断两者优劣。
-\newpage
-\head{04}{EXPERIMENTS \quad / \quad CONTROL}
-\titleline{调节引导强度与组合条件}
-无分类器引导（CFG）先对同一张带噪图像做有条件与无条件预测，再按强度 $w$ 放大两者之差。令 $c$ 表示类别向量，零向量表示空条件。
+\head{04}{EXPERIMENT 2\quad / \quad SAMPLING}
+\titleline{减少去噪步数能节省多少时间}
+\sub{采样与计时方法}
+固定余弦模型和引导强度 1.5。从同一批初始噪声（种子 2026）出发，先将 $\hat x_0$ 裁剪至 $[-1,1]$。DDPM 逐步采样，令 $j=t-1$、$r=a_t/a_j$、$\beta_t=1-r^2$，按后验均值和方差更新，
 \[
- \hat v_w=\hat v(x_t,t,0)+w\big[\hat v(x_t,t,c)-\hat v(x_t,t,0)\big].
+ x_j=\frac{a_j\beta_t\hat x_0+r s_j^2 x_t}{s_t^2}+
+ \frac{s_j}{s_t}\sqrt{\beta_t}\,z,\qquad z\sim\mathcal{N}(0,I).
 \]
-固定 DDIM 为 20 步。$w=0$ 时五类共用相同噪声且预测与类别无关，因而每组五张相同图像中恰有一张命中。$w=1$ 时直接使用条件预测。
+最后一步 $s_0=0$，不再加噪。DDIM 可跳过中间步。用 $\hat\epsilon=(x_t-a_t\hat x_0)/s_t$ 重算噪声，直接更新到 $x_j=a_j\hat x_0+s_j\hat\epsilon$。
+\fig{.81}{samplers}{图 3\quad 从上到下为 DDPM 100 步及 DDIM 100、20、10、5 步。每两列对应一个类别，类别顺序同图 1。各类共用前两个初始噪声，DDPM 另用逐步噪声。}
 \begin{center}\small
-\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+采样器 & 步数 & 每批毫秒 & 命中数 / 640 & 命中率 & 类内距离\\
+\midrule
+DDPM & 100 & 468.7 & 632 & 98.8\% & 0.362\\
+DDIM & 100 & 510.3 & 625 & 97.7\% & 0.359\\
+\bluebold{DDIM} & 20 & 81.6 & 627 & 98.0\% & 0.346\\
+DDIM & 10 & 72.5 & 625 & 97.7\% & 0.331\\
+DDIM & 5 & 54.6 & 612 & 95.6\% & 0.300\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{表 3\quad PyTorch 2.7.1，AMD EPYC 9V74，4 个 CPU 线程，32 张一批。各组预热一次后取五次测量的中位数。类内距离为同类不同样本在 $[0,1]$ 上的像素均方根差，再对五类等权平均。}
+
+用训练集单独拟合三层卷积分类器，真实留出图的宏平均召回率为 99.8\%。生成图的类别命中率指分类器预测与指定类别相符的比例，衡量类别可控性。20 步与 100 步的 DDIM 仅相差两次命中，难以区分优劣。图 3 第 3、4 列在 5 步时轮廓变淡。云端耗时有波动，例如 DDIM 100 步的五次计时在 443 至 985 毫秒之间。
+
+\newpage
+\head{05}{EXPERIMENT 3\quad / \quad GUIDANCE}
+\titleline{提高引导强度，哪些类别受益}
+\sub{无分类器引导}
+令 $c$ 为类别向量，零向量为空条件。对同一张带噪图像同时预测无条件速度和条件速度，按强度 $w$ 组合，
+\[
+ \hat v_w=v_\theta(x_t,t,0)+w\left[v_\theta(x_t,t,c)-v_\theta(x_t,t,0)\right].
+\]
+固定余弦模型、DDIM 20 步以及 128 份初始噪声。$w=0$ 时，每份噪声生成五张相同图像，分类器对五个互斥标签恰好命中一次。$w=1$ 时直接采用条件预测。
+\fig{.81}{guidance}{图 4\quad 从上到下，$w$ 依次为 0、1、1.5、2、3。每类对应两列。观察同一列可比较引导强度对轮廓、配色及背景的影响。}
+\begin{center}\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
 引导强度 $w$ & 0 & 1 & 1.5 & 2 & 3\\
 \midrule
-五类平均命中率 & 20.0\% & 89.7\% & 95.0\% & 97.3\% & 99.1\%\\
-第四类命中数（共 128 张）& 5 & 77 & 99 & 111 & 122\\
-类内距离 & 0.378 & 0.347 & 0.346 & 0.349 & 0.356\\
+英雄 & 20 & 128 & 128 & 128 & 128\\
+非英雄 & 31 & 119 & 128 & 128 & 128\\
+食物 & 45 & 125 & 127 & 128 & 128\\
+法术或道具 & 10 & 93 & 117 & 121 & 125\\
+侧身角色 & 22 & 123 & 127 & 128 & 128\\
+\midrule
+五类命中率 & 20.0\% & 91.9\% & 98.0\% & 98.9\% & 99.5\%\\
+类内距离 & 0.378 & 0.346 & 0.346 & 0.349 & 0.355\\
+最近邻距离 & 0.227 & 0.215 & 0.210 & 0.211 & 0.215\\
 \bottomrule
 \end{tabular*}
 \end{center}
-\note{表 3\quad 五组共用相同噪声。$w=1$ 到 $w=3$ 时，新增的 60 次命中有 45 次来自法术或道具类。引导强度对原先较难控制的类别影响最大。}
-\sub{从正面角色到侧身角色}
-\fig{.67}{mixture}{图 3\quad 沿列观察同一初始噪声。条件为 $(1-\lambda)c_{\rm hero}+\lambda c_{\rm side}$，从上至下 $\lambda$ 依次为 0、0.25、0.5、0.75、1。固定 20 步和 $w=1.5$。}
-第 2 列的蓝色帽子和第 7 列的粉色头发在条件变化后仍可辨认，轮廓却逐渐转向侧面。中间行也出现了面部结构不清的角色。训练数据只包含单一标签，线性混合没有对应的真实中间姿态，因此这里仅做定性比较。
-\sub{结论}
-若目标是快速比较条件，20 步 DDIM 在本实验中保留了 100 步的类别命中率，批耗时约为其五分之一。增大引导强度可以进一步提高类别命中率。该指标只反映分类器能否辨认类别，无法判断像素细节、审美质量或新颖性。
-\note{数据与方法\quad \href{https://github.com/fudan-generative-vision/diffusion-genAI-course}{复旦课程 L6（第 46–47 页）}\quad \href{https://github.com/Ryota-Kawamura/How-Diffusion-Models-Work}{精灵图数据}\quad \href{https://arxiv.org/abs/2006.11239}{DDPM}\quad \href{https://arxiv.org/abs/2010.02502}{DDIM}\quad \href{https://arxiv.org/abs/2207.12598}{无分类器引导}}
+\note{表 4\quad 各类给出 128 张中的命中数。最近邻距离为每张图到全部 1,464 张训练图的最小像素均方根差，按类求平均后再取宏平均。真实留出图的该项距离为 0.171。}
+从 $w=1$ 提高到 3，新增的 49 次命中有 32 次来自法术或道具类。图 4 第 8 列的蓝色物体也由圆形变为长方形。五组共 3,200 张图量化到 8 位后，与训练图完全相同的有 0 张。该检验只排除了这些样本中的逐像素复制，无法排除对局部纹理或轮廓的记忆。
+
+\newpage
+\head{06}{EXPERIMENT 4\quad / \quad MIXED CONTEXT}
+\titleline{从英雄到侧身角色}
+保持初始噪声不变，将两个独热向量按 $c_\lambda=(1-\lambda)c_{\rm hero}+\lambda c_{\rm side}$ 混合。训练数据只含单一类别或空条件，可据此观察模型怎样处理未见过的组合。
+\fig{.66}{mixture}{图 5\quad 余弦模型，DDIM 20 步，$w=1.5$。每列固定噪声，侧身权重从上到下按表 5 递增。}
+\begin{center}\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+侧身权重 $\lambda$ & 0 & 0.25 & 0.50 & 0.75 & 1\\
+\midrule
+英雄 & 128 & 128 & 70 & 0 & 0\\
+侧身角色 & 0 & 0 & 45 & 126 & 127\\
+其余三类 & 0 & 0 & 13 & 2 & 1\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{表 5\quad 各列为同一组 128 份噪声下的预测类别计数。混合条件没有唯一正确标签，因此不计算命中率。}
+在 $\lambda=0.5$ 时，70 张被判为英雄、45 张为侧身角色，13 张属于其他类。图 5 第 2 列保留了蓝色调，第 7 列中间行的脸部却变得模糊。标签权重与姿态变化并不成正比。
+\sub{结论与局限}
+20 步 DDIM 适合快速比较条件。提高 CFG 改善了较难类别的命中率，但同类样本之间的距离仍低于真实留出图的 0.411。两组各训练一次，采样共用一组初始噪声。分类器可能依赖颜色或背景，无法代替人眼判断画质。
+\sub{参考资料}
+{\footnotesize\color{muted}
+{[1]} Ho, Jain \& Abbeel. \href{https://arxiv.org/abs/2006.11239}{Denoising Diffusion Probabilistic Models}. 2020.\\
+{[2]} Song, Meng \& Ermon. \href{https://arxiv.org/abs/2010.02502}{Denoising Diffusion Implicit Models}. 2020.\\
+{[3]} Ho \& Salimans. \href{https://arxiv.org/abs/2207.12598}{Classifier-Free Diffusion Guidance}. 2022.\\
+{[4]} Salimans \& Ho. \href{https://arxiv.org/abs/2202.00512}{Progressive Distillation for Fast Sampling of Diffusion Models}. 2022.\\
+{[5]} \href{https://github.com/fudan-generative-vision/diffusion-genAI-course/blob/main/slides/L6-Machine-Learning-Frameworks-and-Tools.pdf}{复旦大学 Diffusion GenAI 第 6 讲，第 46–47 页}，\href{https://github.com/Ryota-Kawamura/How-Diffusion-Models-Work/tree/c8c795484de1715778375747a018b4032c5de0ba}{How Diffusion Models Work 精灵图数据}。\par}
 \end{document}

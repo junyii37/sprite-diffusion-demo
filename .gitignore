@@ -23,3 +23,8 @@ __pycache__/
 *.synctex.gz
 *.fls
 *.fdb_latexmk
+
+# Generated offline demo and additional trained checkpoint
+/Sprite-Demo.html
+!/results/linear-variance/model.pt
+private-author.tex
