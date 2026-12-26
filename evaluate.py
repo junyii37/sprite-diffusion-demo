@@ -16,7 +16,7 @@ from diffusion import CLASSES, dataset, split_fingerprint
 from sample import generate, grid_png, load
 
 
-def fit_probe(x, y):
+def fit_probe(x, y, *, flips=True):
     # Separate supervised predictor. No held-out image is used to fit this model.
     torch.manual_seed(31415)
     clf = nn.Sequential(
@@ -32,7 +32,7 @@ def fit_probe(x, y):
         nn.Linear(48 * 16, 96),
         nn.ReLU(),
         nn.Dropout(0.3),
-        nn.Linear(96, 5),
+        nn.Linear(96, y.shape[1]),
     )
     clf.to(memory_format=torch.channels_last)
     opt = torch.optim.AdamW(clf.parameters(), lr=0.002)
@@ -40,7 +40,8 @@ def fit_probe(x, y):
     for _ in range(22):
         for ids in torch.randperm(len(x)).split(64):
             z = x[ids]
-            z = torch.where(torch.rand(len(z), 1, 1, 1) < 0.5, z.flip(2), z)
+            if flips:
+                z = torch.where(torch.rand(len(z), 1, 1, 1) < 0.5, z.flip(2), z)
             z = (z + torch.randn_like(z) * 0.06).clamp(-1, 1)
             opt.zero_grad(set_to_none=True)
             out = clf(z.permute(0, 3, 1, 2))

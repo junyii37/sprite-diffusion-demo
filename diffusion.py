@@ -147,12 +147,12 @@ class Block(nn.Module):
 class SpriteNet(nn.Module):
     """U-shaped patch network. At 1 x 1 every token sees the entire sprite."""
 
-    def __init__(self):
+    def __init__(self, classes=5):
         super().__init__()
         self.schedule_name = "cosine"
         self.register_buffer("freq", torch.arange(1, 17).float() * math.pi)
         self.emb = nn.Sequential(
-            nn.Linear(37, 96), nn.SiLU(), nn.Linear(96, 96), nn.SiLU()
+            nn.Linear(32 + classes, 96), nn.SiLU(), nn.Linear(96, 96), nn.SiLU()
         )
         self.e1, self.e2, self.e3 = Block(12, 32), Block(128, 64), Block(256, 96)
         self.mid = Block(384, 256)

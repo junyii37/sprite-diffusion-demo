@@ -12,8 +12,11 @@ from robust_design import integer_grid, targets
 
 
 def load(path):
-    net = SpriteNet()
     weights = torch.load(path, weights_only=True, map_location="cpu")
+    state = weights.get("model", weights)
+    n_classes = state["emb.0.weight"].shape[1] - 32
+    net = SpriteNet(classes=n_classes)
+    net.classes = n_classes
     # The first release stored the state dict alone and always used cosine.
     if "model" in weights:
         net.schedule_name = weights["schedule"]
@@ -104,7 +107,10 @@ def main():
     p.add_argument("--seed", type=int, default=2026)
     p.add_argument("--columns", type=int, default=8)
     p.add_argument(
-        "--context", nargs=5, type=float, help="weights for " + ", ".join(CLASSES)
+        "--context",
+        nargs="+",
+        type=float,
+        help="one weight per class, sprite order: " + ", ".join(CLASSES),
     )
     args = p.parse_args()
     if args.columns < 1:
@@ -120,7 +126,11 @@ def main():
         p.error(f"DDPM requires {T} consecutive timesteps")
     torch.set_num_threads(4)
     net = load(args.model)
-    labels = torch.eye(5) if args.context is None else torch.tensor([args.context])
+    if args.context is not None and len(args.context) != net.classes:
+        p.error(f"This checkpoint takes {net.classes} class weights")
+    labels = (
+        torch.eye(net.classes) if args.context is None else torch.tensor([args.context])
+    )
     n = args.columns
     z = torch.randn(n, 16, 16, 3, generator=torch.Generator().manual_seed(args.seed))
     grid = None

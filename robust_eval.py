@@ -106,13 +106,14 @@ def predictions(samples):
 
 
 @torch.inference_mode()
-def sample_paths(net, z, label, *, verify=False):
+def sample_paths(net, z, label, *, verify=False, grids=None):
     """Memoize common deterministic calls for just one fixed noise and label batch."""
     cache = {}
     outputs = []
     context = label.expand(len(z), -1)
-    for spec in schedule(net.schedule_name).values():
-        grid = spec["grid"]
+    if grids is None:
+        grids = [spec["grid"] for spec in schedule(net.schedule_name).values()]
+    for grid in grids:
         call = 0
 
         def reuse(x, t, c, grid=grid):

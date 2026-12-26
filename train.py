@@ -20,6 +20,9 @@ from diffusion import SCHEDULES, SpriteNet, T, dataset, loss, split_fingerprint
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--data", default="data")
+    p.add_argument(
+        "--dataset", choices=("sprites", "mnist", "fashion"), default="sprites"
+    )
     p.add_argument("--out", default="run")
     p.add_argument("--steps", type=int, default=12000)
     p.add_argument("--batch", type=int, default=48)
@@ -36,11 +39,16 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     if (root / "model.pt").exists():
         raise SystemExit("Pick a fresh output directory with --out.")
-    (x, y), (vx, vy) = dataset(args.data)
+    if args.dataset == "sprites":
+        (x, y), (vx, vy) = dataset(args.data)
+    else:
+        from transfer_data import transfer_data
+
+        (x, y), (vx, vy) = transfer_data(args.data, args.dataset)
     training_id = split_fingerprint(x, y)
     device = args.device
     x, y, vx, vy = (q.to(device) for q in (x, y, vx, vy))
-    model = SpriteNet().to(device)
+    model = SpriteNet(classes=y.shape[1]).to(device)
     ema = copy.deepcopy(model).eval().requires_grad_(False)
     opt = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.01)
     g = torch.Generator().manual_seed(837)
@@ -48,7 +56,7 @@ def main():
     ve = torch.randn(vx.shape, generator=g).to(device)
     settings = {
         "schedule": args.schedule,
-        "split": "mirror",
+        "split": "mirror" if args.dataset == "sprites" else args.dataset + "-balanced",
         "train_sha256": training_id,
         "steps": args.steps,
         "batch": args.batch,
