@@ -54,6 +54,6 @@ python evaluate.py --run run/linear-variance
 
 - [余弦模型](results/model.pt)及其[实验数据](results/evaluation.json)
 - [线性累积方差模型](results/linear-variance/model.pt)及其[实验数据](results/linear-variance/evaluation.json)
-- [技术报告源文件](Sprite-Diffusion.tex)，使用 XeLaTeX 编译。原版使用 Liberation Serif 和 Noto Sans 字体，缺失时使用 Latin Modern。
+- [技术报告源文件](Sprite-Diffusion.tex)，使用 Latin Modern 字体和 PGFPlots 绘图。在项目根目录运行两次 `xelatex Sprite-Diffusion.tex` 以生成完整的交叉引用。
 
 代码、实验复核与报告整理使用了 OpenAI Codex 辅助。
