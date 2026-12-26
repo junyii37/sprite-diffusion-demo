@@ -7,6 +7,7 @@
 - [实验一 · 五步 DDIM 采样节点交叉对照](EXPERIMENT1.md)
 - [实验二 · 四个内部节点的贡献](EXPERIMENT2.md)
 - [实验二补充 · 逐一测试首个节点的 39 个位置，并用新噪声复核](FIRST_TIME.md)
+- [实验三、四 · 五组训练种子与不同采样步数的复核](DDIM-Replication.pdf)，附[实验方案](ROBUST_DESIGN.md)和[复现命令](REPLICATION.md)
 
 ## 数据划分与核验
 

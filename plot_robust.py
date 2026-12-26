@@ -97,13 +97,13 @@ def overview(root):
     left = axes(
         fig,
         [0.095, 0.22, 0.34, 0.46],
-        "A    At five steps, match the grids",
+        "A    Gap between models at five steps",
         "Absolute gap (pp)",
     )
     right = axes(
         fig,
         [0.59, 0.22, 0.37, 0.46],
-        "B    Vary the step budget",
+        "B    Sensitivity to grid spacing",
         "Grid sensitivity (pp)",
     )
     values = np.stack(
@@ -203,7 +203,7 @@ def paper_plot(root):
         [DISPLAY[k] for k in MODELS],
         loc="upper center",
         ncol=2,
-        bbox_to_anchor=(0.5, 1.035),
+        bbox_to_anchor=(0.5, 1.017),
     )
     fig.savefig(root / "budget.png", facecolor="white")
     plt.close(fig)
@@ -249,7 +249,7 @@ def sprites(root, models):
             names = archive["names"].tolist()
             preds = archive["predictions"][0]
         y = 72 + index * 319
-        label(5, y + 25, DISPLAY[m], True)
+        label(5, y + 25, DISPLAY[m].split()[0], True)
         for row, space in enumerate(("angle", "variance")):
             top = y + row * 150
             label(5, top + 85, space.title(), color=MUTED)
