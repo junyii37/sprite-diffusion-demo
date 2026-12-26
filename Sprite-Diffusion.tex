@@ -3,214 +3,252 @@
 \usepackage[margin=22mm,top=18mm,bottom=19mm]{geometry}
 \usepackage{amsmath,amssymb,fontspec,graphicx,booktabs,xcolor,pgfplots,hyperref}
 \pgfplotsset{compat=1.17}
-\IfFontExistsTF{Noto Serif CJK SC}{
-  \setmainfont{Noto Serif CJK SC}
-  \newfontfamily\hei{Noto Sans CJK SC}
-}{
-  \IfFontExistsTF{Songti SC}{
-    \setmainfont{Songti SC}
-    \newfontfamily\hei{Hiragino Sans GB}
-  }{
-    \setmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
-    \newfontfamily\hei{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]
-  }
-}
-\newfontfamily\latin{Latin Modern Sans}
-\XeTeXlinebreaklocale "zh"
-\XeTeXlinebreakskip=0pt plus .6pt
+\IfFontExistsTF{Liberation Serif}
+  {\setmainfont{Liberation Serif}[Scale=1.075]}
+  {\setmainfont{Latin Modern Roman}}
+\IfFontExistsTF{Noto Sans}
+  {\setsansfont{Noto Sans}[Scale=0.93]}
+  {\setsansfont{Latin Modern Sans}}
 \definecolor{ink}{HTML}{172E44}
-\definecolor{blue}{HTML}{2459A5}
+\definecolor{blue}{HTML}{20559F}
 \definecolor{teal}{HTML}{087568}
-\definecolor{muted}{HTML}{435D73}
+\definecolor{muted}{HTML}{425C71}
 \definecolor{line}{HTML}{B8CCDF}
 \newcommand{\reportauthor}{junyii37}
-\hypersetup{colorlinks=true,urlcolor=blue,pdftitle={像素精灵的条件扩散生成},pdfauthor={\reportauthor}}
+\hypersetup{colorlinks=true,urlcolor=blue,pdftitle={Conditional Diffusion for Pixel Art Sprites},pdfauthor={\reportauthor},pdfsubject={Diffusion GenAI, individual project, Fudan University},pdflang={en}}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}\setlength{\parskip}{5.5pt}
-\renewcommand{\arraystretch}{1.24}
-\linespread{1.22}\raggedbottom\setlength{\emergencystretch}{1.5em}
-\newcommand{\head}[2]{{\latin\bfseries\footnotesize\color{blue}FUDAN UNIVERSITY\quad / \quad DIFFUSION GENAI \hfill #2\qquad #1\enspace / \enspace 06}\par\vspace{-7pt}{\color{line}\rule{\linewidth}{.65pt}}\par\vspace{4pt}}
-\newcommand{\titleline}[1]{{\hei\bfseries\color{ink}\fontsize{21}{29}\selectfont #1\par}\vspace{4pt}}
-\newcommand{\sub}[1]{\par\vspace{6pt}{\hei\bfseries\color{blue}\fontsize{13}{17}\selectfont #1\par}\nobreak}
-\newcommand{\fig}[3]{\par\vspace{2pt}{\centering\includegraphics[width=#1\linewidth]{results/#2.png}\par}\nobreak{\color{muted}\small #3\par}}
-\newcommand{\bluebold}[1]{{\hei\bfseries\color{blue}#1}}
-\newcommand{\note}[1]{{\small\color{muted}#1\par}}
+\renewcommand{\arraystretch}{1.18}
+\linespread{1.10}\raggedbottom\setlength{\emergencystretch}{1.5em}
+\newcommand{\head}[2]{{\sffamily\bfseries\footnotesize\color{blue}FUDAN UNIVERSITY\quad / \quad DIFFUSION GENAI \hfill #2\qquad #1\enspace / \enspace 06}\par\vspace{-7pt}{\color{line}\rule{\linewidth}{.65pt}}\par\vspace{4pt}}
+\newcommand{\titleline}[1]{{\sffamily\bfseries\color{ink}\fontsize{21}{26}\selectfont #1\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\vspace{5pt}{\sffamily\bfseries\color{blue}\fontsize{13}{16}\selectfont #1\par}\nobreak}
+\newcommand{\bluebold}[1]{{\sffamily\bfseries\color{blue}#1}}
+\newcommand{\note}[2]{\par\nobreak{\small\color{muted}\bluebold{#1}\enspace #2\par}}
+\newenvironment{datatable}{\par\begingroup\small\centering\vspace{3pt}}{\par\endgroup}
+% Keep row and column labels outside the original, unmodified sprite grids.
+\newcommand{\sheet}[4]{%
+  \par\begingroup\centering\vspace{3pt}
+  \begin{tikzpicture}
+    \node[inner sep=0pt,outer sep=0pt,anchor=south west] (gridpic) at (0,0)
+      {\includegraphics[width=#1\linewidth]{results/#2.png}};
+    \begin{scope}[x={(gridpic.south east)},y={(gridpic.north west)},
+       every node/.style={font=\sffamily\bfseries\footnotesize,text=muted,inner sep=1pt}]
+      \foreach \val [count=\i from 0] in {#3}
+        \node[anchor=east,xshift=-6pt] at (0,{.90-.2*\i}) {\val};
+      #4
+    \end{scope}
+  \end{tikzpicture}\par\endgroup}
+\newcommand{\classlabels}{%
+  \foreach \val [count=\i from 0] in {Hero,Non-hero,Food,Spell/item,Side-facing}
+    \node[anchor=south,yshift=3pt] at ({.1+.2*\i},1) {\val};}
 \begin{document}
 \color{ink}
 \head{01}{OVERVIEW}
-\titleline{像素精灵的条件扩散生成}
-{\hei \reportauthor\hfill 复旦大学大数据学院\enspace / \enspace 个人实验报告}\par
-\sub{摘要}
-在相同的计算预算下，如何让模型既能画出指定类别，又能保留同类精灵之间的差异？本文用 1,464 张训练图，从头训练两组 35.8 万参数的条件扩散模型，比较噪声调度、采样算法与引导强度。模型直接在 $16\times16$ 像素空间工作，训练和采样均在 CPU 上完成。
+\titleline{Conditional Diffusion for Pixel Art Sprites}
+{\sffamily \reportauthor\hfill School of Data Science\enspace / \enspace Individual project}\par
+\sub{Abstract}
+How many denoising steps can a sprite generator skip while preserving class identity and variation within each class? I trained two conditional diffusion models from scratch on 1,464 sprites, one with a cosine noise schedule and one with a linear variance schedule. Each has 357,884 parameters and operates on $16\times16$ RGB images. I used a CPU for both training and sampling.
 
-\bluebold{主要结果}\quad 在余弦模型上，DDIM 从 100 步减至 20 步后，32 张一批的采样耗时中位数从 1105.4 降至 208.6 毫秒。两种设置分别命中指定类别 623 和 620 次（共 640 次）。减至 5 步后命中 604 次，类内平均像素距离从 20 步时的 0.345 变为 0.299。
-\fig{.90}{classes}{图 1\quad 改变类别，固定初始噪声。每列共用一份噪声，从上到下为英雄、非英雄、食物、法术或道具、侧身角色。图中为余弦模型用 DDIM 采样 20 步、引导强度为 1.5 时的前八个样本。}
-\sub{实验思路与相关工作}
-扩散模型通过逐步去噪把高斯噪声变成图像。DDPM [1] 在逆向过程中引入随机性，DDIM [2] 允许用较少的步数进行确定性采样。比较两者时，固定模型权重和起始噪声，可以把采样算法的影响与重新训练带来的差异分开。
+With the cosine schedule, reducing DDIM sampling from 100 to 20 steps cut the median time for 32 images from 1,105.4 to 208.6 ms. A separate classifier matched the requested class in 620 of 640 samples at 20 steps, compared with 623 at 100 steps. At five steps, matches fell to 604 and the mean within-class pixel distance dropped from 0.345 at 20 steps to 0.299.
 
-进一步采用无分类器引导（CFG）[3] 调节类别条件，将英雄和侧身角色的标签按不同比例混合。除了观察图像，还用独立分类器检验类别，用像素距离检查多样性和生成图与训练图的相似程度。
+\sheet{.838}{classes}{Hero,Non-hero,Food,Spell/item,Side-facing}{}
+\note{Figure 1}{Each column starts from the same noise across all five classes. The grid shows the first eight draws per class from the cosine model with 20 DDIM steps and guidance weight 1.5.}
+
+\sub{Experimental design}
+Denoising diffusion probabilistic models (DDPMs) [1] add noise during reverse diffusion. Denoising diffusion implicit models (DDIMs) [2] can follow a deterministic path that skips intermediate steps. To isolate the effect of the sampler, I held the trained weights and initial noise fixed across methods.
+
+I then varied the strength of classifier-free guidance (CFG) [3] and mixed two class labels. I evaluated class agreement, measured variation among sprites of the same class and checked how closely the generated sprites resembled training images.
 
 \newpage
 \head{02}{METHODOLOGY}
-\titleline{数据、网络与训练目标}
-\sub{把原图和镜像放在同一侧}
-课程数据 [5] 有 89,400 条记录，同一组 1,788 条重复了 50 次。每组后 894 张是前半组的水平镜像。按 RGB 去重得到 1,722 张图。原分层随机划分（种子 37）下，258 张留出图中有 216 张在训练集有镜像，若只匹配前景掩膜及其镜像，则有 236 张。分类器训练时会随机翻转图像，因而可能高估它识别新图案的能力。
+\titleline{Data, architecture and training objective}
+\sub{Keeping sprites and their reflections together}
+The course dataset [5] repeats a block of 1,788 images 50 times. The last 894 images in each block are horizontal reflections of the first 894. Removing exact RGB duplicates left 1,722 distinct images from the original 89,400.
 
-以 $\min(R,G,B)<240$ 标记前景，把掩膜相同或互为水平镜像的图归入同一组。按类整组留出约 15\%（种子 37），同时保持各类张数。训练集有 506 组前景掩膜，留出集有 90 组。复核原图、镜像及两种朝向的掩膜，跨集重合均为 0。
-\begin{center}\small
-\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+In the original stratified split (seed 37), 216 of 258 held-out images had a horizontal reflection in training. The count rose to 236 when matching foreground masks in either orientation. Random horizontal flips during classifier training could therefore expose the classifier to held-out images.
+
+I marked a pixel as foreground if $\min(R,G,B)<240$ on the 8-bit scale. I grouped identical masks and their reflections, then held out about 15\% of the groups in each class while preserving the original class counts (seed 37). The 506 training groups and 90 held-out groups shared \textbf{zero RGB images or masks} in either orientation.
+
+\begin{datatable}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
-样本数 & 英雄 & 非英雄 & 食物 & 法术或道具 & 侧身角色 & 总计\\
+Split & Hero & Non-hero & Food & Spell/item & Side-facing & Total\\
 \midrule
-训练集 &102&546&102&578&136&1,464\\
-留出集 &18&96&18&102&24&258\\
-合计 &120&642&120&680&160&1,722\\
+Training &102&546&102&578&136&1,464\\
+Held out &18&96&18&102&24&258\\
+Total &120&642&120&680&160&1,722\\
 \bottomrule
 \end{tabular*}
-\end{center}
-\note{表 1\quad 训练时五类等概率抽样。忽略水平朝向后，留出集有 131 种 RGB 图案、90 种前景掩膜。}
-\sub{多尺度去噪网络}
-把每个 $2\times2$ 像素块的 RGB 值重排为 12 维向量，逐层折叠到 $1\times1$ 瓶颈。解码时再把通道展开到空间维，并拼接同尺度的编码特征。输出恢复为 $16\times16\times3$。
-\begin{center}\small
-\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\end{datatable}
+\note{Table 1}{The training sampler gives each class equal probability. Ignoring horizontal orientation, the held-out set contains 131 distinct RGB patterns and 90 distinct foreground masks.}
+
+\sub{Multiscale denoiser}
+The encoder packs each $2\times2$ RGB patch into a 12-component vector and repeats this spatial folding until it reaches a $1\times1$ bottleneck. The decoder unfolds channels into spatial positions and concatenates features from the matching encoder stage. The final output has shape $16\times16\times3$.
+
+\begin{datatable}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
 \toprule
-特征层 & 编码 1 & 编码 2 & 编码 3 & 瓶颈 & 解码 3 & 解码 2 & 解码 1\\
+Stage & Enc. 1 & Enc. 2 & Enc. 3 & Bottleneck & Dec. 3 & Dec. 2 & Dec. 1\\
 \midrule
-空间边长 &8 &4 &2 &1 &2 &4 &8\\
-通道数 &32 &64 &96 &256 &128 &96 &48\\
+Side length &8 &4 &2 &1 &2 &4 &8\\
+Channels &32 &64 &96 &256 &128 &96 &48\\
 \bottomrule
 \end{tabular*}
-\end{center}
-五维类别向量与 16 对时间正余弦特征拼接后映射到 96 维。各层将图块和条件分别投影后相加，经过层归一化、SiLU 和残差线性层。共 357,884 个参数。
-\sub{预测速度}
-像素缩放至 $[-1,1]$，从 $1,\ldots,100$ 均匀抽取时间步 $t$。令 $a_t^2+s_t^2=1$，给定真实图像 $x_0$ 和标准高斯噪声 $\epsilon$，构造带噪输入与速度目标 [4]，
+\end{datatable}
+A 96-dimensional embedding combines the five class entries with 16 sine-cosine pairs for time. Each block adds the projected embedding to the projected patch features, then applies layer normalization, SiLU and a linear layer with a residual connection.
+
+\sub{Velocity prediction}
+I scaled pixels to $[-1,1]$ and sampled $t$ uniformly from $\{1,\ldots,100\}$. Given a clean image $x_0$, standard Gaussian noise $\epsilon$ and coefficients satisfying $a_t^2+s_t^2=1$, the input and velocity target [4] are
 \[
  x_t=a_t x_0+s_t\epsilon,\qquad v_t=a_t\epsilon-s_t x_0 .
 \]
-最小化 $\mathbb{E}\,\|v_\theta(x_t,t,c)-v_t\|_2^2/768$。采样时由预测速度 $\hat v_t$ 还原 $\hat x_0=a_t x_t-s_t\hat v_t$，无需除以信号系数，因此在 $a_{100}=0$ 时也能计算。训练时以 15\% 的概率把条件 $c$ 置零，为后续 CFG 提供无条件预测。
+Training minimizes $\mathbb{E}\,\|v_\theta(x_t,t,c)-v_t\|_2^2/768$. The estimate $\hat x_0=a_t x_t-s_t\hat v_t$ remains defined at $a_{100}=0$ because it requires no division by $a_t$. I set the class vector $c$ to zero with probability 0.15 during training so the same network can also make unconditional predictions for CFG.
 
 \newpage
 \head{03}{EXPERIMENT 1\quad / \quad TRAINING}
-\titleline{噪声调度如何影响训练与生成}
-\sub{只改变累积噪声方差}
-令 $u=t/100$。余弦组取 $s_t^2=\sin^2(\pi u/2)$，线性组取 $s_t^2=u$，两组均令 $a_t=\sqrt{1-s_t^2}$。这里线性变化的是累积噪声方差，单步方差 $\beta_t$ 随之确定。例如 $u=0.25$ 时，余弦组的噪声方差约为 0.146，线性组为 0.25。两组在 $t=100$ 都达到纯噪声。
+\titleline{How does the noise schedule affect training?}
+\sub{Two paths to pure noise}
+Let $u=t/100$. The cosine schedule sets $s_t^2=\sin^2(\pi u/2)$, while the linear schedule sets $s_t^2=u$. Both use $a_t=\sqrt{1-s_t^2}$ and reach pure noise at $t=100$. The linear schedule increases the cumulative noise variance at a constant rate. The variance of an individual step, $\beta_t$, follows from this choice. At $u=0.25$, for example, the cumulative variance is 0.146 for cosine and 0.250 for linear.
 
-固定初始化、抽样和训练噪声的随机种子为 201，每批 48 张，各更新 12,000 次。采用 AdamW，权重衰减为 0.01，梯度范数上限为 1。学习率预热 200 步至约 0.0012，随后按余弦曲线降至 0.00012。评测使用最后一步的指数移动平均权重，稳定阶段衰减率为 0.995。
+I used seed 201 for initialization, batch selection and training noise in both runs. Each model received 12,000 AdamW updates with batches of 48, weight decay of 0.01 and gradient norm clipping at 1. The learning rate warmed up to about 0.0012 over 200 updates and then followed a cosine decay to 0.00012. I evaluated the final exponential moving average of the weights, with a decay of 0.995 after the initial ramp.
+
 \begin{center}
 \begin{tikzpicture}
-\begin{axis}[width=.96\linewidth,height=5.9cm,xmin=0,xmax=12,ymin=0.15,ymax=1,
+\begin{axis}[width=.98\linewidth,height=6.35cm,xmin=0,xmax=12,ymin=0.15,ymax=1,
   xtick={0,2,4,6,8,10,12},ytick={0.2,0.4,0.6,0.8,1},
-  xlabel={训练步数（千步）},ylabel={留出集速度均方误差},
-  label style={font=\small},tick label style={font=\small\latin},
+  xlabel={Training updates (thousands)},ylabel={Held-out velocity MSE},
+  label style={font=\small\sffamily},tick label style={font=\small\sffamily},
   axis lines=left,axis line style={color=muted},ymajorgrids,grid style={color=line!60},
-  legend style={at={(.97,.94)},anchor=north east,draw=none,font=\small},
+  legend style={at={(.97,.94)},anchor=north east,draw=none,font=\small\sffamily},
   legend cell align=left]
 \addplot[blue,thick,mark=*,mark size=1.2] coordinates {(0.001,0.944382) (0.05,0.815979) (0.2,0.596615) (0.5,0.447878) (1,0.380542) (1.5,0.359091) (2,0.347322) (2.5,0.339638) (3,0.335595) (3.5,0.331796) (4,0.328447) (4.5,0.326489) (5,0.324617) (5.5,0.322684) (6,0.321688) (6.5,0.320464) (7,0.320003) (7.5,0.319663) (8,0.318872) (8.5,0.31951) (9,0.319438) (9.5,0.320456) (10,0.320761) (10.5,0.320366) (11,0.320053) (11.5,0.320191) (12,0.320088)};
-\addlegendentry{余弦}
+\addlegendentry{Cosine}
 \addplot[teal,thick,mark=square*,mark size=1.2] coordinates {(0.001,0.944993) (0.05,0.796982) (0.2,0.532166) (0.5,0.385897) (1,0.322151) (1.5,0.300172) (2,0.288869) (2.5,0.281455) (3,0.276465) (3.5,0.273056) (4,0.27073) (4.5,0.269663) (5,0.268843) (5.5,0.267733) (6,0.268005) (6.5,0.267509) (7,0.268685) (7.5,0.268358) (8,0.26807) (8.5,0.268639) (9,0.268792) (9.5,0.269522) (10,0.269886) (10.5,0.270891) (11,0.270121) (11.5,0.270111) (12,0.269892)};
-\addlegendentry{线性累积方差}
+\addlegendentry{Linear variance}
 \end{axis}
 \end{tikzpicture}
 \end{center}
-\note{图 2\quad 在 258 张留出图上固定时间步和高斯噪声（种子 837）。相同时间步对应的信噪比不同，故纵轴只用于观察各自收敛过程。比较两种调度时，使用下表相同的生成任务。}
-\sub{固定采样条件后的结果}
-\begin{center}\small
-\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\note{Figure 2}{I fixed the timesteps and Gaussian noise for all 258 held-out images (seed 837). The schedules assign different signal-to-noise ratios to the same timestep. Each curve tracks convergence within a run. Table~2 compares the two models on a common generation task.}
+
+\sub{Comparing the generated sprites}
+\begin{datatable}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-调度 & 最终留出误差 & 命中数 / 640 & 命中率 & 类内距离\\
+Schedule & Final MSE & Matches / 640 & Match rate & Within-class distance\\
 \midrule
-余弦 & 0.320 & 620 & 96.9\% & 0.345\\
-线性累积方差 & 0.270 & 607 & 94.8\% & 0.334\\
+Cosine & 0.320 & 620 & 96.9\% & 0.345\\
+Linear variance & 0.270 & 607 & 94.8\% & 0.334\\
 \bottomrule
 \end{tabular*}
-\end{center}
-\note{表 2\quad 每类 128 张，均使用 DDIM 20 步、CFG 1.5。两组共用初始噪声，在各自训练的 100 个时刻中等间隔采样。类别命中率和类内距离定义见第 4 页。}
-余弦组的留出误差从第 1 步的 0.944 降到第 3,000 步的 0.336，最终降至 0.320。两种调度中，法术或道具类分别命中 110 和 96 张。每组只训练一次，这组差异也可能受随机初始化影响。
+\end{datatable}
+\note{Table 2}{Both models generated 128 images per class from identical initial noise using 20 evenly spaced DDIM steps over the 100 training timesteps and a CFG weight of 1.5. Page 4 defines the metrics.}
+
+For the cosine model, the held-out mean squared error (MSE) fell from 0.944 at the first update to 0.336 at update 3,000 and 0.320 at the end. Most of the decline occurred in the first quarter of training.
+
+Cosine produced 13 more matches overall. It gained 14 in the spell/item class (110 versus 96) and lost one across the other four classes combined. With one run per schedule, I cannot tell whether this difference would persist across training seeds.
 
 \newpage
 \head{04}{EXPERIMENT 2\quad / \quad SAMPLING}
-\titleline{减少去噪步数能节省多少时间}
-\sub{采样与计时方法}
-固定余弦模型和引导强度 1.5。从同一批初始噪声（种子 2026）出发，先将 $\hat x_0$ 裁剪至 $[-1,1]$。DDPM 逐步采样，令 $j=t-1$、$r=a_t/a_j$、$\beta_t=1-r^2$，按后验均值和方差更新，
+\titleline{How much time do fewer steps save?}
+\sub{Matched sampling conditions}
+I fixed the cosine model, the guidance weight (1.5) and the initial noise (seed 2026). Both samplers clip $\hat x_0$ to $[-1,1]$. DDPM takes consecutive steps. With $j=t-1$, $r=a_t/a_j$ and $\beta_t=1-r^2$, the posterior update is
 \[
  x_j=\frac{a_j\beta_t\hat x_0+r s_j^2 x_t}{s_t^2}+
  \frac{s_j}{s_t}\sqrt{\beta_t}\,z,\qquad z\sim\mathcal{N}(0,I).
 \]
-最后一步 $s_0=0$，不再加噪。DDIM 可跳过中间步。用 $\hat\epsilon=(x_t-a_t\hat x_0)/s_t$ 重算噪声，直接更新到 $x_j=a_j\hat x_0+s_j\hat\epsilon$。
-\fig{.81}{samplers}{图 3\quad 从上到下为 DDPM 100 步及 DDIM 100、20、10、5 步。每两列对应一个类别，类别顺序同图 1。各类共用前两个初始噪声，DDPM 另用逐步噪声。}
-\begin{center}\small
-\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+The last step adds no noise because $s_0=0$. DDIM can jump to an earlier timestep $j$. It recomputes the noise as $\hat\epsilon=(x_t-a_t\hat x_0)/s_t$ and sets $x_j=a_j\hat x_0+s_j\hat\epsilon$.
+
+\sheet{.812}{samplers}{DDPM 100,DDIM 100,DDIM 20,DDIM 10,DDIM 5}{\classlabels}
+\note{Figure 3}{Each class uses the first two initial noise draws across all rows. DDPM also draws fresh noise at intermediate steps. The number beside each sampler gives its denoising step count.}
+
+\begin{datatable}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-采样器 & 步数 & 每批毫秒 & 命中数 / 640 & 命中率 & 类内距离\\
+Sampler & Steps & ms per batch & Matches / 640 & Match rate & Within-class distance\\
 \midrule
 DDPM & 100 & 954.1 & 634 & 99.1\% & 0.360\\
-DDIM & 100 & 1105.4 & 623 & 97.3\% & 0.357\\
-\bluebold{DDIM} & 20 & 208.6 & 620 & 96.9\% & 0.345\\
+DDIM & 100 & 1,105.4 & 623 & 97.3\% & 0.357\\
+\bluebold{DDIM} & \textbf{20} & \textbf{208.6} & \textbf{620} & \textbf{96.9\%} & \textbf{0.345}\\
 DDIM & 10 & 88.5 & 620 & 96.9\% & 0.331\\
 DDIM & 5 & 48.4 & 604 & 94.4\% & 0.299\\
 \bottomrule
 \end{tabular*}
-\end{center}
-\note{表 3\quad PyTorch 2.7.1，AMD EPYC 9V74，1 个 CPU 线程，32 张一批。各组预热一次，取五次计时的中位数。类内距离为同类不同样本在 $[0,1]$ 上的像素均方根差，再对五类等权平均。}
+\end{datatable}
+\note{Table 3}{Each time is the median of five runs after one warm-up batch of 32 images on a single AMD EPYC 9V74 CPU thread with PyTorch 2.7.1. Within-class distance averages the root mean square (RMS) pixel difference over distinct pairs in each class on $[0,1]$, then gives all five classes equal weight.}
 
-三层卷积分类器只用新训练集拟合，留出集命中 237/258，五类宏平均召回率为 95.9\%。其中法术或道具类命中 81/102，另外四类均全对。表中的生成命中数指预测类别与输入条件相符的张数。分类器对法术或道具较难判断，这类样本的结果需结合图像解读。
+A match means that the classifier predicted the requested class. I trained a separate three-layer convolutional classifier on the training split alone. It recognized 237 of 258 real held-out images (91.9\% accuracy, 95.9\% macro recall). All 21 errors came from the spell/item class, where it recognized 81 of 102 images. Classifier errors may also affect the match counts for generated spells and items.
 
 \newpage
 \head{05}{EXPERIMENT 3\quad / \quad GUIDANCE}
-\titleline{提高引导强度，哪些类别受益}
-\sub{无分类器引导}
-令 $c$ 为类别向量，零向量为空条件。对同一张带噪图像同时预测无条件速度和条件速度，按强度 $w$ 组合，
+\titleline{Which classes benefit from stronger guidance?}
+\sub{Classifier-free guidance}
+For the same noisy sprite $x_t$, the model predicts velocity with and without the class vector $c$. The guidance weight $w$ scales the difference between these predictions [3].
 \[
  \hat v_w=v_\theta(x_t,t,0)+w\left[v_\theta(x_t,t,c)-v_\theta(x_t,t,0)\right].
 \]
-固定余弦模型、DDIM 20 步以及 128 份初始噪声。$w=0$ 时，每份噪声生成五张相同图像，分类器对五个互斥标签恰好命中一次。$w=1$ 时直接采用条件预测。
-\fig{.81}{guidance}{图 4\quad 从上到下，$w$ 依次为 0、1、1.5、2、3。每类对应两列。观察同一列可比较引导强度对轮廓、配色及背景的影响。}
-\begin{center}\small
-\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+I fixed the cosine model, 20 DDIM steps and 128 noise draws. At $w=0$, each draw produces the same sprite for all five labels. Exactly one label matches the prediction, giving a 20\% match rate. At $w=1$, the sampler uses the conditional prediction directly.
+
+\sheet{.812}{guidance}{$w=0$,$w=1$,$w=1.5$,$w=2$,$w=3$}{\classlabels}
+\note{Figure 4}{Each column fixes the initial noise. At zero guidance, the same pair repeats across all five classes.}
+
+\begin{datatable}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-引导强度 $w$ & 0 & 1 & 1.5 & 2 & 3\\
+Guidance weight $w$ & 0 & 1 & 1.5 & 2 & 3\\
 \midrule
-英雄 & 22 & 128 & 128 & 128 & 128\\
-非英雄 & 36 & 127 & 128 & 128 & 128\\
-食物 & 35 & 124 & 127 & 128 & 128\\
-法术或道具 & 9 & 91 & 110 & 118 & 126\\
-侧身角色 & 26 & 122 & 127 & 128 & 128\\
+Hero & 22 & 128 & 128 & 128 & 128\\
+Non-hero & 36 & 127 & 128 & 128 & 128\\
+Food & 35 & 124 & 127 & 128 & 128\\
+Spell/item & 9 & 91 & 110 & 118 & 126\\
+Side-facing & 26 & 122 & 127 & 128 & 128\\
 \midrule
-五类命中率 & 20.0\% & 92.5\% & 96.9\% & 98.4\% & 99.7\%\\
-类内距离 & 0.381 & 0.345 & 0.345 & 0.346 & 0.349\\
-最近邻距离 & 0.234 & 0.217 & 0.212 & 0.211 & 0.215\\
+Overall match rate & 20.0\% & 92.5\% & 96.9\% & 98.4\% & 99.7\%\\
+Within-class distance & 0.381 & 0.345 & 0.345 & 0.346 & 0.349\\
+Nearest-neighbor distance & 0.234 & 0.217 & 0.212 & 0.211 & 0.215\\
 \bottomrule
 \end{tabular*}
-\end{center}
-\note{表 4\quad 各类给出 128 张中的命中数。最近邻距离为每张图到全部 1,464 张训练图的最小像素均方根差，再按类等权平均。真实留出图的该项距离为 0.227。}
-当 $w$ 从 1 提高到 3，五类合计命中数从 592 变为 638，法术或道具类从 91 变为 126。把这五组共 3,200 张图量化到 8 位后，其中 0 张与训练图逐像素相同。这个检查无法排除模型记住了局部纹理或轮廓。
+\end{datatable}
+\note{Table 4}{Each class has 128 trials. Nearest-neighbor distance is the minimum RMS pixel distance to the 1,464 training sprites, averaged first within classes and then across them. The real held-out average was 0.227.}
+
+Raising $w$ from 1 to 3 increased matches from 592 to 638. Spells and items accounted for 35 of the 46 additional matches (91 to 126), yet the classifier struggled most with this class on real images.
+
+None of the 3,200 outputs matched a training image exactly after rounding to 8-bit RGB. This check cannot rule out memorization of local textures or outlines.
 
 \newpage
-\head{06}{EXPERIMENT 4\quad / \quad MIXED CONTEXT}
-\titleline{从英雄到侧身角色}
-保持初始噪声不变，将两个独热向量按 $c_\lambda=(1-\lambda)c_{\rm hero}+\lambda c_{\rm side}$ 混合。训练数据只含单一类别或空条件，可据此观察模型怎样处理未见过的组合。
-\fig{.66}{mixture}{图 5\quad 余弦模型，DDIM 20 步，$w=1.5$。每列固定噪声，侧身权重从上到下按表 5 递增。}
-\begin{center}\small
-\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\head{06}{EXPERIMENT 4\quad / \quad MIXED LABELS}
+\titleline{From hero to side-facing character}
+During training, the model saw only one-hot class vectors or a zero vector. To see how it responds to an unseen combination, I fixed the initial noise and mixed two labels using $c_\lambda=(1-\lambda)c_{\rm hero}+\lambda c_{\rm side}$.
+
+\sheet{.674}{mixture}{$\lambda=0$,$\lambda=0.25$,$\lambda=0.50$,$\lambda=0.75$,$\lambda=1$}{}
+\note{Figure 5}{Each column holds noise fixed as $\lambda$ increases. The cosine model uses 20 DDIM steps and $w=1.5$.}
+
+\begin{datatable}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-侧身权重 $\lambda$ & 0 & 0.25 & 0.50 & 0.75 & 1\\
+Side-facing weight $\lambda$ & 0 & 0.25 & 0.50 & 0.75 & 1\\
 \midrule
-英雄 & 128 & 128 & 47 & 0 & 0\\
-侧身角色 & 0 & 0 & 73 & 123 & 127\\
-其余三类 & 0 & 0 & 8 & 5 & 1\\
+Hero & 128 & 128 & 47 & 0 & 0\\
+Side-facing & 0 & 0 & 73 & 123 & 127\\
+Other three classes & 0 & 0 & 8 & 5 & 1\\
 \bottomrule
 \end{tabular*}
-\end{center}
-\note{表 5\quad 各列为同一组 128 份噪声下的预测类别计数。混合条件没有唯一正确标签，因此不计算命中率。}
-当 $\lambda=0.5$ 时，分类器将 47 张判为英雄，73 张判为侧身角色，其余 8 张判为其他类。相同的输入权重并不保证两类输出各占一半。
-\sub{结论与局限}
-本次 20 步 DDIM 的批量耗时约为 100 步的 19\%，但其类内距离为 0.345，真实留出图为 0.408。按镜像与掩膜分组降低了数据重合，仍可能有相似角色分属两侧。类别命中率不能替代人工画质评价。
-\sub{参考资料}
+\end{datatable}
+\note{Table 5}{Counts use the same 128 draws. Mixed labels have no single correct class, so I omit match rates.}
+
+At the midpoint, the classifier labeled 47 sprites as heroes, 73 as side-facing characters and eight as other classes. Equal input weights did not yield equal shares of the two predicted classes.
+
+\sub{Conclusions and limitations}
+At 20 steps, DDIM took 19\% of the time required for 100 steps and lost three class matches out of 640. Ten steps produced the same match count as 20, with less within-class variation (0.331 versus 0.345). Both fell below the distance of 0.408 for real held-out sprites.
+
+Even with identical and mirrored masks grouped together, similar characters can still appear in both sets. Class agreement measures recognizability. Assessing visual quality requires human judgment.
+
+\sub{References}
 {\footnotesize\color{muted}
 {[1]} Ho, Jain \& Abbeel. \href{https://arxiv.org/abs/2006.11239}{Denoising Diffusion Probabilistic Models}. 2020.\\
 {[2]} Song, Meng \& Ermon. \href{https://arxiv.org/abs/2010.02502}{Denoising Diffusion Implicit Models}. 2020.\\
 {[3]} Ho \& Salimans. \href{https://arxiv.org/abs/2207.12598}{Classifier-Free Diffusion Guidance}. 2022.\\
 {[4]} Salimans \& Ho. \href{https://arxiv.org/abs/2202.00512}{Progressive Distillation for Fast Sampling of Diffusion Models}. 2022.\\
-{[5]} \href{https://github.com/fudan-generative-vision/diffusion-genAI-course/blob/main/slides/L6-Machine-Learning-Frameworks-and-Tools.pdf}{复旦大学 Diffusion GenAI 第 6 讲，第 46–47 页}，\href{https://github.com/Ryota-Kawamura/How-Diffusion-Models-Work/tree/c8c795484de1715778375747a018b4032c5de0ba}{How Diffusion Models Work 精灵图数据}。\par}
-\note{使用说明\quad 代码、实验复核与报告整理使用了 OpenAI Codex 辅助。}
+{[5]} Fudan University. \href{https://github.com/fudan-generative-vision/diffusion-genAI-course/blob/main/slides/L6-Machine-Learning-Frameworks-and-Tools.pdf}{Diffusion GenAI, Lecture 6, pp. 46--47}. \href{https://github.com/Ryota-Kawamura/How-Diffusion-Models-Work/tree/c8c795484de1715778375747a018b4032c5de0ba}{How Diffusion Models Work sprite dataset}.\par}
+\note{AI disclosure}{I used OpenAI Codex to help write code, verify experiments and prepare this report.}
 \end{document}

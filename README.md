@@ -1,6 +1,6 @@
 # 像素精灵的条件扩散生成
 
-复旦大学 Diffusion GenAI 个人 Demo。用 16 × 16 RGB 精灵图训练条件扩散模型，比较余弦和线性累积噪声方差、DDPM 与 DDIM、无分类器引导（CFG）和混合类别。项目使用 Python、PyTorch 和 CPU。技术报告见 [Sprite-Diffusion.pdf](Sprite-Diffusion.pdf)。
+复旦大学 Diffusion GenAI 个人 Demo。用 16 × 16 RGB 精灵图训练条件扩散模型，比较余弦和线性累积噪声方差、DDPM 与 DDIM、无分类器引导（CFG）和混合类别。项目使用 Python、PyTorch 和 CPU。英文技术报告见 [Sprite-Diffusion.pdf](Sprite-Diffusion.pdf)。
 
 ## 数据划分与核验
 
@@ -54,6 +54,6 @@ python evaluate.py --run run/linear-variance
 
 - [余弦模型](results/model.pt)及其[实验数据](results/evaluation.json)
 - [线性累积方差模型](results/linear-variance/model.pt)及其[实验数据](results/linear-variance/evaluation.json)
-- [技术报告源文件](Sprite-Diffusion.tex)，使用 XeLaTeX 编译，需 Noto CJK 或源文件所列替代字体。
+- [技术报告源文件](Sprite-Diffusion.tex)，使用 XeLaTeX 编译。原版使用 Liberation Serif 和 Noto Sans 字体，缺失时使用 Latin Modern。
 
 代码、实验复核与报告整理使用了 OpenAI Codex 辅助。
